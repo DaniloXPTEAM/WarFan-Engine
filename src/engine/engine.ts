@@ -1026,6 +1026,7 @@ export class Engine {
       this.passes = 0;
     }
     let guard = 0;
+    let cancelled: OrderOpt[] = [];
     while (this.passes < this.seats().length) {
       if (++guard > 400) break;
       for (const q of this.dropped) await this.eliminate(q);
@@ -1041,12 +1042,16 @@ export class Engine {
       const orders = this.legalOrders(p);
       let done = false;
       if (orders.length) {
-        const a = await this.ask({ kind: 'order', player: p, orders });
+        const a = await this.ask({ kind: 'order', player: p, orders, cancelled });
         if (typeof a === 'number' && a >= 0 && orders[a]) {
           done = await this.exec(p, orders[a]);
-          if (!done) continue; // cancelou antes de pagar: escolhe de novo
+          if (!done) {
+            cancelled.push(orders[a]);
+            continue; // cancelou antes de pagar: escolhe de novo
+          }
         }
       }
+      cancelled = [];
       if (done) this.passes = 0;
       else {
         this.passes++;

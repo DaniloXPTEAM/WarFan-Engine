@@ -6,6 +6,7 @@ import { applyTextSize } from './ui/volume.ts';
 import './styles.css';
 import { Engine, GameOver } from './engine/engine.ts';
 import { criarIA } from './engine/ai-fabrica.ts';
+import { semCanceladas } from './engine/ai-senso.ts';
 import { CARDS, deckByKey, isCustomDeck, registerDeck } from './engine/cards.ts';
 import type { DeckDef } from './engine/cards.ts';
 import type { IO } from './engine/types.ts';
@@ -168,7 +169,7 @@ async function startAI(deck: string, oppDeck: string, levelKey: 'facil' | 'norma
     const { createLLMAIPlayerIfConfigured } = await import('./engine/llm/index.ts');
     const llmAI = await createLLMAIPlayerIfConfigured(e, 1, menus.p);
     if (llmAI) {
-      ai = llmAI;
+      ai = semCanceladas(llmAI);
       match.oppLabel = 'IA LLM';
       llmAI.onStatus = (st: 'ok' | 'fallback', detalhe?: string) => {
         if (st === 'ok') {

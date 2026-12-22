@@ -141,7 +141,8 @@ export interface ReactOpt {
 }
 
 export type Req =
-  | { kind: 'order'; player: number; orders: OrderOpt[] }
+  /** `cancelled`: ordens que o jogador começou e cancelou nesta mesma vez (os bots não as repetem). */
+  | { kind: 'order'; player: number; orders: OrderOpt[]; cancelled?: OrderOpt[] }
   | { kind: 'unit'; player: number; prompt: string; uids: number[]; cancel?: boolean; skip?: string; purpose: Purpose; actor?: number }
   | { kind: 'slot'; player: number; owner: number; rank: number; count: number; prompt: string; moving?: number; cancel?: boolean }
   | { kind: 'option'; player: number; prompt: string; options: string[]; cancel?: boolean; purpose?: string }

@@ -2,6 +2,7 @@
 // Rodar: node src/engine/cartastest.ts
 
 import { comSenso, ordemRuim } from './ai-senso.ts';
+import { criarIA } from './ai-fabrica.ts';
 import { Engine, def, sanitizeFor } from './engine.ts';
 import { TEXTOS_PT } from './textos-pt.ts';
 import { CARDS, DECKS, armyCandidates, cardAllowed, checkDeck } from './cards.ts';
@@ -4327,6 +4328,20 @@ await test('Bots: mago e Warlord mago não avançam; recuam se estiverem na fren
   ok(i >= 0 && lista[i].unitUid === m2.uid, 'mago na frente pode manobrar para recuar');
   const k = await cmd.answer({ kind: 'option', player: 0, prompt: '', options: ['Recuar uma fileira', 'Mudar de lugar na fileira'], purpose: 'maneuver' });
   ok(k === 0, 'e escolhe recuar');
+});
+
+// Rustiq manda mover um Elfo que está na frente; a regra de posição cancela a escolha do alvo.
+await test('Bots: ordem cancelada não é pedida de novo (travava a fase de ordens)', async () => {
+  const t = game([['UND'], ['V1'], ['X259']], [['V1'], ['WL']]);
+  const bot = criarIA(t.e, 0, 'normal');
+  let pedidos = 0;
+  t.e.ask = async (r) => {
+    if (r.player !== 0) return r.kind === 'order' ? -1 : 0;
+    if (r.kind === 'order') pedidos++;
+    return bot.answer(r);
+  };
+  await t.e.orderPhase();
+  ok(pedidos < 10, `o bot pediu ${pedidos} ordens numa só fase`);
 });
 
 // ------------------------------------------------------------------ Decks de 17/12/2026 (deck17.ts)
