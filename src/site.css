@@ -712,10 +712,13 @@
   width: 5.4em;
   height: 5.4em;
 }
+/* o nome do deck em até duas linhas (dois decks podem ter o mesmo Warlord) */
 .pg .avatar span {
-  max-width: 7em;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  width: max-content;
+  max-width: 10em;
+  white-space: normal;
+  line-height: 1.2;
+  text-align: center;
 }
 .prof-card {
   flex: 0 0 min(32%, 19em);

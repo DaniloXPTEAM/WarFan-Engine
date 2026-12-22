@@ -225,3 +225,4 @@ await test("X427 Ablung's Plate: Falha Crítica no golpe à distância e +1 nív
 
 console.log(`cartas X351-X374: ${pass} ok, ${fails.length} falharam`);
 for (const f of fails) console.log('  FALHOU', f);
+if (fails.length) process.exitCode = 1; // sem isso o CI passa com teste quebrado

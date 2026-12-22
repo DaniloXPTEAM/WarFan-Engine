@@ -217,11 +217,13 @@ export function ligarCartas(root: HTMLElement, f: FiltroCartas): void {
 // ------------------------------------------------------------------ Jogar e Tutorial
 
 export const NIVEIS_DE_BOT: [string, string][] = [['facil', 'Fácil'], ['normal', 'Normal'], ['avancado', 'Avançado'], ['llm', 'IA LLM (internet)']];
+export const AVISO_SEM_CHAVE = 'Precisa da sua chave de API: engrenagem (Opções), em “IA com LLM”. Sem chave, a partida usa o bot Avançado.';
 const FORMATOS: [OnlineMode, string][] = [['x2', 'X2'], ['x4', 'X4 · cada um por si'], ['duo', '2x2 · duplas']];
-/** Vídeos de "como jogar", separados por tema. `file` vazio = ainda não gravado. */
+/** Vídeos de "como jogar", separados por tema. `file` vazio = ainda não gravado.
+ *  `ini`: segundo em que a capa e a reprodução começam (antes disso a gravação mostra a tela antiga do jogo). */
 export const VIDEOS = [
-  { t: 'Básico 1', d: 'Entendendo a carta: ATK, CA, PV, nível, traços, e como mudar a cor do dado', file: 'videos/basico-1-carta.mp4' },
-  { t: 'Básico 2', d: 'Sua primeira partida: ordens, golpes e como vencer', file: 'videos/basico-2-partida.mp4' },
+  { t: 'Básico 1', d: 'Entendendo a carta: ATK, CA, PV, nível, traços, e como mudar a cor do dado', file: 'videos/basico-1-carta.mp4', ini: 2.5 },
+  { t: 'Básico 2', d: 'Sua primeira partida: ordens, golpes e como vencer', file: 'videos/basico-2-partida.mp4', ini: 2 },
 ];
 const SUB_JOGAR: [string, string][] = [['play', 'Partida'], ['tutorial', 'Tutorial']];
 
@@ -229,7 +231,7 @@ const botoes = (attr: string, lista: [string, string][], atual: string) =>
   `<div class="seg">${lista.map(([k, n]) => `<button ${attr}="${k}" class="${k === atual ? 'on' : ''}">${n}</button>`).join('')}</div>`;
 
 /** `soSite` é o aviso mostrado no lugar de "Criar sala" quando o formato não cabe nesta tela. */
-export function paginaJogar(o: { deck: string; opp: string; nivel: string; formato: OnlineMode; soSite: string | null }): string {
+export function paginaJogar(o: { deck: string; opp: string; nivel: string; formato: OnlineMode; soSite: string | null; semChave: boolean }): string {
   const meu = deckByKey(o.deck);
   return pagina(
     { arte: `${arte('topo-jogar')};background-position:50% 42%`, titulo: 'Jogar', frase: 'Escolha o deck, o adversário e entre na mesa.', sub: subAbas(SUB_JOGAR, 'play') },
@@ -243,6 +245,7 @@ export function paginaJogar(o: { deck: string; opp: string; nivel: string; forma
           <h2>${icone('jogar')} Contra o computador</h2>
           <span class="jg-rot">Dificuldade</span>
           ${botoes('data-jlv', NIVEIS_DE_BOT, o.nivel)}
+          <small class="hint jg-llm"${o.nivel === 'llm' && o.semChave ? '' : ' hidden'}>${AVISO_SEM_CHAVE}</small>
           <label class="jg-rot" for="jg-opp">Deck do computador</label>
           <select id="jg-opp" class="jg-opp">${opcao('random', 'Aleatório (o melhor para o nível)', o.opp)}${DECKS.map((d) => opcao(d.key, d.name, o.opp)).join('')}</select>
           <button class="btn-orange wide" data-jai>Começar partida</button>
@@ -292,7 +295,7 @@ export function paginaTutorial(): string {
       secao(
         'Vídeos',
         `<div class="tut-videos">${VIDEOS.filter((v) => v.file)
-          .map((v) => `<figure><video src="${v.file}#t=1" controls preload="metadata" playsinline></video><figcaption><b>${v.t}</b><small>${esc(v.d)}</small></figcaption></figure>`)
+          .map((v) => `<figure><video src="${v.file}#t=${v.ini}" controls preload="metadata" playsinline></video><figcaption><b>${v.t}</b><small>${esc(v.d)}</small></figcaption></figure>`)
           .join('')}</div>`,
       ) +
       secao(

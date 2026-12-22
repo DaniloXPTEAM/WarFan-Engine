@@ -178,7 +178,7 @@ function paginaLugar(c: CardDef): string {
           <div class="ficha-tags"><span class="tag">Masmorra</span><span class="tag">Desafio ${c.cr ?? 0}</span>${c.dcharges ? `<span class="tag">${c.dcharges} cargas</span>` : ''}</div>
           <p class="ficha-regra">${markKeywords(esc(c.text))}</p>
           <div class="kwbox" aria-live="polite"></div>
-          <p class="nota">Ela fica na zona de masmorra, uma só por vez para os dois jogadores. Um Warlord a derrota gastando personagens prontos cujos níveis somem o Nível de Desafio.</p>
+          <p class="nota">Ela fica na zona de masmorra, uma só por vez na mesa. Um Warlord a derrota gastando personagens prontos cujos níveis somem o Nível de Desafio.</p>
           <button class="btn-blue small" data-zoom="${c.id}">Abrir a carta</button>
         </div>
       </div>` +

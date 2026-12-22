@@ -5259,3 +5259,4 @@ await test('Expansão: Close Wounds e Revitalizing Roots curam; Spit Fire existe
 
 console.log(`cartas conferidas: ${pass} ok, ${fails.length} falharam`);
 for (const f of fails) console.log('  FALHOU', f);
+if (fails.length) process.exitCode = 1; // sem isso o CI passa com teste quebrado

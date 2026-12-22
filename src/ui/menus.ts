@@ -9,12 +9,12 @@ import type { CardDef, DeckDef } from '../engine/cards.ts';
 import { portraitBig, portraitStyle, setSleeve, PROTETORES, versoProprio } from '../view/assets.ts';
 import { FACOES, PRECO_PACOTE, abrirPacote, imgFolio, pacoteHtml } from './boosters.ts';
 import { sfx, duckMusic } from '../audio.ts';
-import { PROVEDORES, testLLMConnection } from '../engine/llm/index.ts';
+import { PROVEDORES, configDoPerfil, testLLMConnection } from '../engine/llm/index.ts';
 import { bindVolume, volumeHtml } from './volume.ts';
 import { SO_NO_SITE, smallScreen } from '../net/online.ts';
 import type { OnlineMode } from '../net/online.ts';
 import { icone } from './icones.ts';
-import { NIVEIS_DE_BOT, RODAPE, VIDEOS, arte, barra, bloco, esc, ligarCartas, ligarRegras, pagina, paginaCartas, paginaEventos, paginaJogar, paginaRegras, paginaTaverna, paginaTutorial, secao, subAbas } from './site.ts';
+import { AVISO_SEM_CHAVE, NIVEIS_DE_BOT, RODAPE, VIDEOS, arte, barra, bloco, esc, ligarCartas, ligarRegras, pagina, paginaCartas, paginaEventos, paginaJogar, paginaRegras, paginaTaverna, paginaTutorial, secao, subAbas } from './site.ts';
 import type { FiltroCartas } from './site.ts';
 import { filtroDaLore, ligarLore, paginaLore } from './lore.ts';
 import { escreverLista, lerLista } from './lista.ts';
@@ -419,6 +419,7 @@ export class Menus {
           nivel: this.p.aiLevel ?? 'normal',
           formato: this.formato,
           soSite: this.formato !== 'x2' && smallScreen() ? SO_NO_SITE : null,
+          semChave: !configDoPerfil(this.p),
         });
       case 'tutorial':
         return paginaTutorial();
@@ -449,7 +450,7 @@ export class Menus {
     const atalhos = `<div class="tiles atalhos">
       ${bloco({ ic: 'treino', titulo: 'Tutorial', texto: 'Treino passo a passo e dois vídeos', attr: 'data-tab="tutorial"' })}
       ${bloco({ ic: 'jogar', titulo: 'Contra o computador', texto: 'Quatro dificuldades, com qualquer deck', attr: 'data-go="play:ai"' })}
-      ${bloco({ ic: 'amigos', titulo: 'Com um amigo', texto: 'Sala com código de 5 letras', attr: 'data-go="play:friend"' })}
+      ${bloco({ ic: 'amigos', titulo: 'Com um amigo', texto: 'Sala com código de 5 caracteres', attr: 'data-go="play:friend"' })}
       ${bloco({ ic: 'decks', titulo: 'Montar decks', texto: `${DECKS.filter((d) => !isCustomDeck(d.key)).length} decks prontos, e os que você criar`, attr: 'data-tab="decks"' })}
       ${bloco({ ic: 'cartas', titulo: 'Cartas', texto: `As ${Object.values(CARDS).filter((c) => !c.token).length} cartas do jogo, com filtros`, attr: 'data-go="collection"' })}
       ${bloco({ ic: 'eventos', titulo: 'Eventos e ligas', texto: 'Ranked, treino guiado e ranking', attr: 'data-tab="events"' })}
@@ -513,7 +514,7 @@ export class Menus {
           </div>
           <div class="coll-line"><b>Coleção</b><span>${total} de ${total} cartas</span><div class="xpbar"><i style="width:100%"></i></div></div>
           <h3>Avatar e deck em uso</h3>
-          <div class="avatars">${DECKS.map((x) => `<button class="avatar ${x.key === p.deck ? 'on' : ''}" data-deck="${x.key}" style="${portraitStyle(x.warlord)}"><span>${esc(CARDS[x.warlord].name)}</span></button>`).join('')}</div>
+          <div class="avatars">${DECKS.map((x) => `<button class="avatar ${x.key === p.deck ? 'on' : ''}" data-deck="${x.key}" style="${portraitStyle(x.warlord)}" title="${esc(x.name)} · ${esc(CARDS[x.warlord].name)}"><span>${esc(DECKS.some((y) => y !== x && y.name === x.name) ? CARDS[x.warlord].name : x.name)}</span></button>`).join('')}</div>
         </div>
         <aside class="prof-card"><button data-zoom="${d.warlord}" data-zid="${d.warlord}" aria-label="${esc(CARDS[d.warlord].name)}"><img src="${cardImage(d.warlord)}" alt=""></button></aside>
       </div>`,
@@ -535,7 +536,7 @@ export class Menus {
   private packs(): string {
     const inv = this.p.packInv ?? {};
     return pagina(
-      { arte: arte('topo-pacotes'), titulo: 'Pacotes', frase: '8 cartas de uma facção por pacote. O ouro é só do jogo: nada é pago de verdade.', sub: subAbas(SUB_PACOTES, 'packs') },
+      { arte: arte('topo-pacotes'), titulo: 'Pacotes', frase: '8 cartas por pacote: 5 personagens da facção, 2 ações e 1 item. O ouro é só do jogo: nada é pago de verdade.', sub: subAbas(SUB_PACOTES, 'packs') },
       `<div class="pkhead">Você tem <b>${this.p.packs}</b> pacote(s) grátis, que valem para qualquer facção. Pacote comprado: ${PRECO_PACOTE.toLocaleString('pt-BR')} de ouro.</div>
       <div class="pkshelf">${FACOES.map((f) => {
         const n = inv[f.k] ?? 0;
@@ -550,7 +551,7 @@ export class Menus {
     const owned = new Set(p.sleeves ?? []);
     const warlords = [...new Set(DECKS.map((d) => d.warlord))];
     return pagina(
-      { arte: arte('topo-pacotes'), titulo: 'Loja', frase: 'Pacotes por ouro e capas de carta por cristais.', sub: subAbas(SUB_PACOTES, 'store') },
+      { arte: arte('topo-pacotes'), titulo: 'Loja', frase: 'Pacotes por ouro; capas de carta grátis e capas de Warlord por cristais.', sub: subAbas(SUB_PACOTES, 'store') },
       `<div class="storebox">
       <h3>Pacotes de facção <small>(ouro)</small></h3>
       <div class="shelf2">${FACOES.map((f) => `<div class="offer2"><div class="mini">${pacoteHtml(f)}</div><b>${f.nome}</b><button class="btn-blue small" data-buy="pack:${f.k}"><img src="marca/moeda.svg" alt="">${PRECO_PACOTE.toLocaleString('pt-BR')}</button></div>`).join('')}</div>
@@ -619,7 +620,7 @@ export class Menus {
     z.querySelectorAll<HTMLElement>('.howitem').forEach((b) =>
       b.addEventListener('click', () => {
         const v = VIDEOS[Number(b.dataset.v)];
-        z.querySelector<HTMLElement>('.howplayer')!.innerHTML = `<video src="${v.file}" controls autoplay playsinline></video>`;
+        z.querySelector<HTMLElement>('.howplayer')!.innerHTML = `<video src="${v.file}#t=${v.ini}" controls autoplay playsinline></video>`;
         duckMusic(0.025);
       }),
     );
@@ -643,6 +644,7 @@ export class Menus {
         this.p.aiLevel = b.dataset.jlv as Profile['aiLevel'];
         this.save();
         marcar('data-jlv', b);
+        r.querySelector<HTMLElement>('.jg-llm')!.hidden = this.p.aiLevel !== 'llm' || !!configDoPerfil(this.p);
       }),
     );
     r.querySelector<HTMLSelectElement>('.jg-opp')!.addEventListener('change', (ev) => {
@@ -860,7 +862,7 @@ export class Menus {
         <img class="dvwl" src="${cardImage(d.warlord)}" data-zoom="${d.warlord}" alt="${esc(CARDS[d.warlord].name)}"><h2>${esc(d.name)}</h2><small>${total} cartas · Warlord: ${esc(CARDS[d.warlord].name)}</small>
         ${groups.map(([t, n]) => `<h4>${n} (${count(t)})</h4>${list(t).map(([id, k]) => `<button class="dvline" data-zoom="${id}"><em>${k}</em><span>${esc(CARDS[id].name)}</span><b>${CARDS[id].level}</b></button>`).join('')}`).join('')}
         <h4>Exército inicial</h4>${army}
-        <div class="dv-btns"><button class="dvb dvb-use ${d.key === this.p.deck ? 'on' : ''}" data-use="${d.key}"><span>✔</span>${d.key === this.p.deck ? 'Deck escolhido' : 'Usar este deck'}</button><button class="dvb dvb-edit" data-edit="1"><span>✎</span>${isCustomDeck(d.key) ? 'Editar' : 'Copiar e editar'}</button><button class="dvb dvb-list" data-lista="1"><span>⧉</span>Copiar lista</button><button class="dvb dvb-close mclose"><span>✕</span>Fechar</button></div>
+        <div class="dv-btns"><button class="dvb dvb-use ${d.key === this.p.deck ? 'on' : ''}" data-use="${d.key}"><span>✔</span>${d.key === this.p.deck ? 'Deck escolhido' : 'Usar este deck'}</button><button class="dvb dvb-edit" data-edit="1"><span>✎</span>${isCustomDeck(d.key) ? 'Editar' : 'Copiar e editar'}</button><button class="dvb dvb-list" data-lista="1"><span><svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.5"/><path d="M3 10.5H2.8A.8.8 0 0 1 2 9.7V2.8a.8.8 0 0 1 .8-.8h6.9a.8.8 0 0 1 .8.8V3"/></svg></span>Copiar lista</button><button class="dvb dvb-close mclose"><span>✕</span>Fechar</button></div>
       </aside></div>`;
     m.classList.add('on');
     m.querySelector('.mclose')!.addEventListener('click', () => m.classList.remove('on'));
@@ -1459,7 +1461,7 @@ export class Menus {
     d.querySelector('[data-m="r"]')!.addEventListener('click', () => {
       d.classList.remove('on');
       this.modal(
-        '<h3>Jogar com o primo</h3><p>1. Os dois celulares precisam de internet.<br>2. Um abre <b>Jogar</b>, toca em <b>Criar sala</b> e lê o código de 5 letras.<br>3. O outro abre <b>Jogar</b>, digita o código e toca em <b>Entrar</b>.<br>A partida começa sozinha quando os dois estão na sala.</p>',
+        '<h3>Jogar com o primo</h3><p>1. Os dois celulares precisam de internet.<br>2. Um abre <b>Jogar</b>, toca em <b>Criar sala</b> e lê o código de 5 letras e números.<br>3. O outro abre <b>Jogar</b>, digita o código e toca em <b>Entrar</b>.<br>A partida começa sozinha quando os dois estão na sala.</p>',
       );
     });
   }
@@ -1508,7 +1510,7 @@ export class Menus {
               mode === 'ai'
                 ? `<h4>Dificuldade</h4><div class="seg">${NIVEIS_DE_BOT
                      .map(([k, n]) => `<button data-lv="${k}" class="${level === k ? 'on' : ''}">${n}</button>`)
-                     .join('')}</div>
+                     .join('')}</div>${level === 'llm' && !configDoPerfil(p) ? `<small class="hint">${AVISO_SEM_CHAVE}</small>` : ''}
                    <h4>Deck do computador: <b>${opp === 'random' ? 'Aleatório (o melhor para o nível)' : esc(deckByKey(opp).name)}</b></h4>
                    <div class="pdecks opps"><button class="pdeck ${opp === 'random' ? 'on' : ''}" data-opp="random"><div class="dart sorteio">${icone('dado')}</div><b>Aleatório</b></button>${DECKS.map((x) => `<button class="pdeck ${x.key === opp ? 'on' : ''}" data-opp="${x.key}"><div class="dart" style="${portraitStyle(x.warlord)}"></div><b>${esc(x.name)}</b></button>`).join('')}</div>`
                 : `<h4>Formato</h4><div class="seg">${(
@@ -1685,7 +1687,7 @@ const RULES_HTML = `
 <p>Cada jogador tem fileiras: a 1ª fica de frente para o inimigo. Uma fileira <b>não pode ter mais personagens que a da frente</b>. Se ficar ilegal (alguém morreu), os de trás caem para a frente: quem estava pronto fica gasto e quem estava gasto fica atordoado.</p>
 <p>Começo: 3 personagens de nível 1 na 1ª fileira, 2 de nível 2 na 2ª e o Warlord na 3ª. Cada um compra 5 cartas.</p>
 <h3>Estados</h3>
-<p><b>Pronto</b> (em pé) pode agir. <b>Gasto</b> (inclinado) já agiu. <b>Atordoado</b> (inclinado para o outro lado) precisa de um turno para ficar gasto e outro para ficar pronto.</p>
+<p><b>Pronto</b> (em pé) pode agir. <b>Gasto</b> (inclinado) já agiu. <b>Atordoado</b> (de cabeça para baixo) precisa de um turno para ficar gasto e outro para ficar pronto.</p>
 <h3>O turno</h3>
 <ol>
 <li><b>Preparar:</b> gastos ficam prontos; atordoados ficam gastos.</li>
@@ -1702,7 +1704,7 @@ const RULES_HTML = `
 <li><b>Nível de Desafio (ND):</b> número impresso que diz o quanto a masmorra é difícil de derrotar. Algumas masmorras têm <b>Cargas</b> e o ND muda com elas.</li>
 <li><b>Derrotar (Ordem do Warlord):</b> todo Warlord pode <b>gastar personagens prontos do seu exército com níveis somados iguais ou maiores que o ND</b>. A masmorra é derrotada e <b>banida</b> (sai do jogo, não vai para o descarte). Toque no seu Warlord e escolha <i>derrotar</i>. Algumas dão um prêmio a quem derrotou.</li>
 <li><b>Sair do jogo sem ser derrotada:</b> algumas se removem sozinhas (por exemplo, quando acabam as Cargas).</li>
-<li><b>Amanhecer e Anoitecer:</b> as ilhas (<i>Isle of…</i>) têm dois efeitos. O <b>Amanhecer</b> vale se for o <b>primeiro turno</b> do jogo; o <b>Anoitecer</b> vale nos outros turnos. <b>The Bastion of Bascaron</b> faz todos os turnos contarem como o primeiro.</li>
+<li><b>Amanhecer e Anoitecer:</b> algumas ilhas (<i>Isle of…</i>) têm dois efeitos. O <b>Amanhecer</b> vale se for o <b>primeiro turno</b> do jogo; o <b>Anoitecer</b> vale nos outros turnos. <b>The Bastion of Bascaron</b> faz todos os turnos contarem como o primeiro.</li>
 <li><b>Na tela:</b> a masmorra em jogo aparece pequena à esquerda da mesa, com o ND e as Cargas. Toque nela para ver a carta grande.</li>
 </ul>
 <table>
@@ -1727,17 +1729,5 @@ ${Object.values(CARDS)
 <li>Segure qualquer carta para ver grande. Os itens ficam atrás de quem os usa; toque neles para ler.</li>
 <li>O botão laranja passa a vez. A engrenagem tem som, regras e desistir.</li>
 </ul>
-<h3>Regras avançadas (novidades da V2 e de 2026)</h3>
-<p class="src">Vêm das regras completas oficiais (versão 2.0.9) e das atualizações de 2025. Leia depois de aprender o básico. Algumas o jogo já aplica sozinho; outras só valem quando uma carta as usa.</p>
-<ul>
-<li><b>Tipos de personagem.</b> Alguns personagens têm um "tipo" na linha de título: <b>Warlord</b>, <b>Overlord</b>, <b>Dragon Lord</b>, <b>Daemonlord</b> ou <b>Medusan Lord</b>. São personagens normais, mas muitas cartas citam esses tipos. Antes eram "traços". Um personagem só pode ter dois tipos no máximo, e um deles precisa ser Warlord. Se alguém fosse Overlord e Dragon Lord ao mesmo tempo, vale só Dragon Lord. Medusan Lord vence os dois.</li>
-<li><b>Medusan Lord é difícil de mexer.</b> Cartas do inimigo não podem atordoar, matar, mover ou banir um Medusan Lord. Os itens e ações marcados "Medusan" que ele usa também não podem ser destruídos, movidos nem cancelados pelo inimigo.</li>
-<li><b>Nomes novos dos elementos.</b> Ação de <b>Água</b> agora é <b>Gelo</b> (Frost), <b>Terra</b> virou <b>Física</b> (Physical) e <b>Ar</b> virou <b>Raio</b> (Lightning). Se uma carta antiga fala "Água", leia "Gelo".</li>
-<li><b>Tipo da ação e tipo do dano.</b> Uma ação pode ter um traço de elemento (Fogo, Gelo...). Isso é diferente do tipo de dano do golpe. Exemplo: um personagem de dano Físico que ataca faz uma ação de dano Físico, mas não uma ação Física. Já com uma Flame Blade, todas as ações dele que fazem golpe viram ações de Fogo.</li>
-<li><b>Magia.</b> Toda carta de ação de Clérigo ou de Mago é uma <b>magia</b>. "Lançar" uma magia é realizar uma ação que é magia.</li>
-<li><b>Antes do primeiro turno.</b> Cartas com efeito fixo para o começo do jogo valem antes do turno 1 (ninguém faz ações). Se os dois jogadores têm esse tipo de efeito, cada um rola um d20 (esse dado não pode ser alterado) e o maior resolve o seu primeiro; depois os dois se alternam.</li>
-<li><b>Carta anexada ao inimigo.</b> Quem controla uma carta anexada ou equipada continua sendo o dono dela, mesmo que ela esteja num personagem do adversário (a não ser que a carta diga outra coisa).</li>
-<li><b>"Enquanto uma ou mais cartas..."</b> Quando uma carta dá bônus "enquanto houver uma ou mais cópias dela", o bônus vale uma vez só, mesmo com três cópias.</li>
-<li><b>Ler a ação inteira.</b> Os efeitos de uma ação acontecem na ordem em que estão escritos, e você precisa cumprir tudo o que for possível: não dá para parar no meio.</li>
-<li><b>Formato Aliança.</b> Cada jogador comanda um exército de dois Warlords e baralho de 70 cartas. Todos os seus personagens passam a ter a facção dos seus Warlords iniciais durante o jogo todo (sem penalidade de lealdade), mas o baralho só pode ter personagens da facção de um dos Warlords.</li>
-</ul>`;
+<h3>Quer mais?</h3>
+<p>As regras completas, com busca por palavra-chave, número ou nome de carta, estão na aba <b>Regras</b>.</p>`;

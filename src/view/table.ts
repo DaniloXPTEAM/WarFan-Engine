@@ -1032,6 +1032,8 @@ export class Table {
     const p0 = o.pos.clone();
     const s0 = o.sc;
     const rz0 = o.rz;
+    // contadores saem de cena enquanto a carta grande estiver na frente (do voo de ida ao de volta)
+    document.body.classList.add('showcard');
     await this.tween(300, (k) => {
       const e = easeOut(k);
       o.pos.lerpVectors(p0, show, e);
@@ -1041,7 +1043,6 @@ export class Table {
     });
     o.glowOn = 1;
     o.glowCol.set(player === this.me ? 0x5fe0ff : 0xff7a50);
-    document.body.classList.add('showcard');
     // fica à mostra 2,2 s (sua) ou 3 s (do oponente); um toque na tela pula
     let skipH: (() => void) | null = null;
     const skip = new Promise<void>((res) => {
@@ -1050,7 +1051,6 @@ export class Table {
     });
     await Promise.race([this.wait(player === this.me ? 2200 : 3000), skip]);
     if (skipH) window.removeEventListener('pointerdown', skipH, { capture: true });
-    document.body.classList.remove('showcard');
     o.glowOn = 0;
     o.pos.add(this.hudDelta);
     o.hud = false;
@@ -1066,6 +1066,8 @@ export class Table {
       o.rz = THREE.MathUtils.lerp(0, o.trz, e);
     });
     o.locked = 0;
+    // uma ação ainda aberta continua grande na tela
+    if (!this.actions.length) document.body.classList.remove('showcard');
     this.burst(o.tpos, 0xffe2a0, 16, 0.08);
     this.shake = Math.max(this.shake, 0.06);
   }
@@ -1136,6 +1138,7 @@ export class Table {
     // a reação fica um pouco deslocada, por cima da ação que ela interrompeu
     const to = this.toWorld(ax - 0.05 * n, ay + 0.05 * n, HAND_Z + 0.2 * n);
     const tsc = this.worldW(ax, ay, HAND_Z, (ah * this.h) / CARD_RATIO / this.w);
+    document.body.classList.add('showcard');
     await this.tween(380, (k) => {
       const e = easeOut(k);
       o!.pos.lerpVectors(from, to, e);
@@ -1146,7 +1149,6 @@ export class Table {
     });
     o.glowOn = 1;
     o.glowCol.set(owner === this.me ? 0x5fe0ff : 0xff7a50);
-    document.body.classList.add('showcard');
     await this.wait(650);
   }
 
@@ -1154,7 +1156,6 @@ export class Table {
     const i = this.actions.map((a) => a.uid).lastIndexOf(uid);
     if (i < 0) return;
     const [o] = this.actions.splice(i, 1);
-    if (!this.actions.length) document.body.classList.remove('showcard');
     this.flying.add(o);
     const from = o.pos.clone();
     const s = this.pileSpot(o.owner, 'discard');
@@ -1170,6 +1171,7 @@ export class Table {
     });
     this.flying.delete(o);
     this.dispose(o);
+    if (!this.actions.length) document.body.classList.remove('showcard');
     this.sync();
   }
 
@@ -1925,6 +1927,7 @@ export class Table {
   }
 
   clearAll(): void {
+    document.body.classList.remove('showcard');
     for (const m of this.rankMarks) this.scene.remove(m);
     this.rankMarks = [];
     this.rankSig = '';

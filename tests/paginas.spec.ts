@@ -80,6 +80,29 @@ test('Mesa: no computador, o mouse sobre uma carta mostra a carta grande', async
   await page.mouse.up();
 });
 
+test('Mesa: no computador, o botão grande não sai da tela', async ({ page, erros, isMobile }) => {
+  test.skip(isMobile, 'no celular o botão tem outra posição');
+  await abrir(page);
+  await page.evaluate(() => (window as any).__wl.start({ kind: 'ai', deck: 'anoes', oppDeck: 'nothrog', level: 'facil' }));
+  await page.waitForFunction(() => (window as any).__wl.match?.table.units.size > 0);
+  // o texto mais comprido do botão, medido na hora (a partida pode trocar o texto logo depois)
+  const sobra = await page.locator('[data-k="big"]').evaluate((b) => {
+    b.textContent = 'Vez do computador';
+    return b.getBoundingClientRect().right - window.innerWidth;
+  });
+  expect(sobra).toBeLessThanOrEqual(0);
+});
+
+test('Mesa: nas opções, "Voltar ao jogo" fica à vista', async ({ page, erros }) => {
+  await abrir(page);
+  await page.evaluate(() => (window as any).__wl.start({ kind: 'ai', deck: 'anoes', oppDeck: 'nothrog', level: 'facil' }));
+  await page.waitForFunction(() => (window as any).__wl.match?.table.units.size > 0);
+  await page.click('[data-k="gear"]');
+  await expect(page.locator('.sheet.on .close')).toBeInViewport({ ratio: 1 });
+  await page.click('.sheet.on .close');
+  await expect(page.locator('.sheet')).not.toHaveClass(/\bon\b/);
+});
+
 test('Tutorial: treino guiado e vídeos', async ({ page, erros }) => {
   await abrir(page, 'tutorial');
   await expect(page.locator('.tut-videos video')).toHaveCount(2);

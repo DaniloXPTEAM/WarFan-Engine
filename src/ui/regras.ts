@@ -44,7 +44,7 @@ export const CAPITULOS: Capitulo[] = [
     titulo: 'A carta',
     regras: [
       '<b>Nível:</b> diz em que fileira o personagem entra e o que ele consegue usar.',
-      '<b>Classe:</b> Guerreiro, Ladrão, Mago ou Clérigo (um personagem pode ter mais de uma). Itens e ações “sem classe” servem a qualquer um.',
+      '<b>Classe:</b> Guerreiro, Ladino, Mago ou Clérigo (um personagem pode ter mais de uma). Itens e ações “sem classe” servem a qualquer um.',
       '<b>Facção:</b> define a lealdade ao Warlord (regra 9.8).',
       '<b>ATK:</b> um número por golpe. Quem tem dois números dá dois golpes quando ataca.',
       '<b>CA</b> (Classe de Armadura): o total que um golpe precisa alcançar para acertar.',
@@ -141,7 +141,7 @@ export const CAPITULOS: Capitulo[] = [
     regras: [
       '<b>Marksmanship +N:</b> antes de mirar um golpe à distância que não seja magia, uma vez por turno, faça um teste CD 20. Passando, escolha: +1 ferimento se acertar, +5 na rolagem, ou mirar uma fileira a mais.',
       '<b>Carisma +N:</b> quando um personagem a até distância 2 vai rolar um golpe, uma vez por turno, faça um teste CD 20 para dar vantagem (a um aliado) ou desvantagem (a um inimigo).',
-      '<b>Contra-ataque +N:</b> depois de sofrer um golpe corpo a corpo, uma vez por turno, faça um teste CD 20 para golpear de volta.',
+      '<b>Contra-ataque +N:</b> depois de ser alvo de um golpe corpo a corpo, acertando ou não, uma vez por turno, faça um teste CD 20. Passando, golpeie de volta quem atacou.',
     ],
     extra: palavrasChave,
   },
@@ -153,7 +153,7 @@ export const CAPITULOS: Capitulo[] = [
       '<b>Nível de Desafio (ND):</b> o número que diz quanto é difícil derrotá-la. Em algumas, as Cargas mudam o ND.',
       '<b>Derrotar (ordem do Warlord):</b> gaste personagens prontos do seu exército com níveis somados iguais ou maiores que o ND. A masmorra é banida, e algumas dão um prêmio.',
       'Algumas saem do jogo sozinhas, por exemplo quando as Cargas acabam.',
-      '<b>Amanhecer e Anoitecer:</b> nas ilhas (<i>Isle of…</i>), o efeito de Amanhecer vale no primeiro turno e o de Anoitecer nos outros.',
+      '<b>Amanhecer e Anoitecer:</b> em algumas ilhas (<i>Isle of…</i>), o efeito de Amanhecer vale no primeiro turno e o de Anoitecer nos outros.',
       'No montador, o filtro <b>Dungeon</b> mostra todas. Elas entram no deck como qualquer carta.',
     ],
     extra: masmorras,
@@ -168,12 +168,11 @@ export const CAPITULOS: Capitulo[] = [
     ],
   },
   {
-    titulo: 'Novidades das regras oficiais',
+    titulo: 'Notas das regras oficiais',
     regras: [
-      '<b>Tipos de personagem:</b> Warlord, Overlord, Dragon Lord, Daemonlord e Medusan Lord aparecem na linha de título e muitas cartas os citam. São no máximo dois por personagem, um deles Warlord; Medusan Lord vence os outros.',
-      '<b>Medusan Lord:</b> cartas do inimigo não podem atordoar, matar, mover nem banir um deles, nem destruir os itens “Medusan” que ele usa.',
+      'Estas notas vêm das regras completas oficiais (versão 2.0.9) e das atualizações de 2025. Servem para ler cartas antigas e tirar dúvidas; no jogo, o que vale é o texto de cada carta.',
       '<b>Elementos:</b> Água passou a ser <b>Gelo</b>, Terra virou <b>Física</b> e Ar virou <b>Raio</b>.',
-      '<b>Tipo da ação e tipo do dano</b> são coisas diferentes: um golpe de dano Físico não torna a ação Física. Com uma Flame Blade, porém, as ações com golpe viram ações de Fogo.',
+      '<b>Tipo da ação e tipo do dano</b> são coisas diferentes: um golpe de dano Físico não torna a ação Física.',
       '<b>Carta anexada ao inimigo:</b> quem a anexou continua sendo o dono, salvo se a carta disser outra coisa.',
       'Um bônus “enquanto houver uma ou mais cópias” vale uma vez só.',
       'Os efeitos de uma ação acontecem na ordem escrita, e é obrigatório cumprir tudo o que for possível.',

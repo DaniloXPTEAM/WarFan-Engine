@@ -97,11 +97,51 @@ Os da primeira (abertura e topos) não foram guardados; lá há só a descriçã
 
 ## 4. Erros corrigidos
 
+**Durante a construção**
+
 - O computador escolhia de novo a ordem que tinha acabado de cancelar, e a fase de ordens só
   terminava no limite de segurança. Agora há um teste para isso.
 - No computador, a mesa começava com fileiras cortadas.
 - O adversário aparecia com a capa de carta que você escolheu.
 - O botão "Pular" aparecia antes de abrir o pacote.
+
+**Na revisão de botões, janelas, partida e pacotes**
+
+Alguns já existiam antes das minhas mudanças.
+
+- O verso das suas cartas podia ficar no desenho provisório quando a imagem demorava a carregar.
+- Quatro suítes de regras terminavam como "tudo certo" mesmo com falha, e o APK de teste passaria
+  assim.
+- Nas opções da partida não dava para rolar até "Voltar ao jogo".
+- No computador, o botão "Vez do computador" saía cortado, e os contadores apareciam por cima da
+  carta grande.
+- No celular, "Conheça como jogar" escondia os controles do vídeo, e o "Continuar" do pacote cobria
+  duas cartas.
+- Os vídeos do Tutorial mostravam a tela antiga na capa e nos primeiros segundos; agora começam
+  depois dela.
+- Na vista do deck, os botões cobriam a lista, por causa do "Copiar lista" novo, e o ícone dele
+  virava um quadrado.
+- Perfil: dois avatares "Taoth" iguais para decks diferentes, e nomes cortados. Agora cada um leva o
+  nome do deck.
+- Ranking: título embaixo do "‹ Voltar" e avatar enorme.
+- Montador no celular: "Classe: todas" cortado.
+- "Como jogar" (botão "?"): título "Objetivo" deslocado.
+- Textos errados: o Contra-ataque vale depois de você ser alvo de um golpe corpo a corpo, acerte ou
+  não; a classe é "Ladino", não "Ladrão"; o atordoado fica de cabeça para baixo; o pacote tem 5
+  personagens, 2 ações e 1 item; só as capas de Warlord custam cristais; o código da sala tem letras
+  e números; a "IA LLM" não avisava que precisa de chave.
+- A aba Regras e o "Como jogar" citavam regras que o jogo não tem (a proteção do Medusan Lord, por
+  exemplo). No "Como jogar", a parte "Regras avançadas" saiu inteira e aponta para a aba Regras, que
+  já tem as notas sobre cartas antigas. O que só estava lá eram os tipos (Overlord, Dragon Lord…) e o
+  Formato Aliança, que o jogo não tem.
+
+**Encontrei e não mudei**
+
+- Maestria: os prêmios desenhados na trilha não são entregues por nenhuma parte do código. Já era
+  assim.
+- Nos dois vídeos, o áudio é mais curto que a imagem (116 s de 135 s no primeiro, 263 s de 306 s no
+  segundo). Não conferi a sincronia.
+- "Ver as regras completas", no Tutorial, abre o nosso guia, não o livro oficial.
 
 ## 5. Força do computador (medido, sem mudança)
 
@@ -118,7 +158,12 @@ mais forte. Não mudei, porque a IA é o último item do plano.
 ## 6. Testes
 
 - Regras: 6 suítes, 1.513 verificações, nenhuma falha.
-- Telas: 24 testes passaram e 2 são pulados no celular (só valem no computador).
+- Telas: 27 testes passaram e 3 são pulados no celular (só valem no computador).
+- Partidas automáticas entre computadores: 300 de 2 jogadores e 100 de 4, sem erro.
+- Roteiros antigos de navegador (`tests/*.mjs`, 28 rodados): 12 passam; 6 não rodam neste ambiente
+  (girar a janela, servidor de salas fora de alcance, áudios que não estão no repositório); 10 falham
+  ou não terminam em 100 s, do mesmo jeito no código de antes das mudanças. Um desses (`deep`) passa
+  com mais tempo.
 - APK compilado no GitHub com sucesso.
 - Não instalei o APK em um aparelho: confira o ícone, a abertura e o toque.
 

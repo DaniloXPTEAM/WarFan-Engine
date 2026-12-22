@@ -13,8 +13,10 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((res) => {
     const im = hit ?? new Image();
     imgCache.set(src, im);
-    im.onload = () => res(im);
-    im.onerror = () => res(im);
+    // vários podem esperar a mesma imagem: cada um se inscreve (atribuir a onload apagaria o anterior)
+    const pronta = () => res(im);
+    im.addEventListener('load', pronta, { once: true });
+    im.addEventListener('error', pronta, { once: true });
     if (!hit) im.src = src;
   });
 }

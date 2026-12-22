@@ -630,6 +630,20 @@ button:disabled.btn-blue {
 .sheetbox.small {
   width: min(40%, 22em);
 }
+/* Opções da partida: o que não couber rola, e "Voltar ao jogo" fica sempre à vista */
+.sheetbox.small {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.sheetbox.small > * {
+  flex-shrink: 0;
+}
+.sheetbox.small .close {
+  position: sticky;
+  bottom: 0;
+  align-self: stretch;
+}
 .sheetbox h3 {
   color: var(--gold);
 }
@@ -2788,6 +2802,9 @@ button:disabled.btn-blue {
 .mbox > h2:first-of-type {
   margin-left: 5.2em;
 }
+.mbox > h2:first-of-type ~ h3:first-of-type {
+  margin-left: 0;
+}
 .wallet .lotus {
   height: 2em;
 }
@@ -4048,7 +4065,9 @@ body.desktop .bigbtn {
   width: auto;
   padding: 0 1.1em;
   white-space: nowrap;
-  transform: translateX(-50%);
+  /* centrado no canto; texto comprido ("Vez do computador") anda para a esquerda em vez de sair da tela */
+  --dx: min(-50%, calc(7.5vw - 100%));
+  transform: translateX(var(--dx));
   font-size: 0.95em;
 }
 body.desktop .phases {
@@ -4097,8 +4116,12 @@ body.desktop .camctl button {
 body.desktop .camctl button:hover {
   filter: brightness(1.35);
 }
+/* esperando o outro lado: letra menor, como no celular */
+body.desktop .bigbtn.wait {
+  font-size: 0.8em;
+}
 body.desktop .bigbtn:active:not(:disabled) {
-  transform: translate(-50%, 0.12em);
+  transform: translate(var(--dx), 0.12em);
 }
 
 /* ---------- gota de PV (11/12): número reto, no meio do bojo, do tamanho da gota ----------
@@ -4875,6 +4898,8 @@ button.corner-r {
 }
 .rankbox h3 {
   margin: 0 0 0.5em;
+  padding: 0 5em; /* o “‹ Voltar” fica no canto */
+  text-align: center;
 }
 .ranklist {
   display: flex;
@@ -4903,7 +4928,10 @@ button.corner-r {
   color: #ffd37a;
   text-align: center;
 }
-.rankrow .av {
+.rankbox .rankrow .av {
+  position: static; /* .av da mesa é absoluto */
+  min-width: 0;
+  min-height: 0;
   width: 2.4em;
   height: 2.4em;
   border-radius: 50%;
@@ -5062,15 +5090,23 @@ button.corner-r {
 .howbox { position: relative; width: 94%; max-width: none; }
 .howclose { position: absolute; top: 0.4em; right: 0.5em; width: 2.2em; height: 2.2em; border-radius: 50%; border: 1px solid #8a6a2a; background: #2a2118; color: #fff3d1; font-size: 1em; cursor: pointer; z-index: 2; }
 .howplayer video { max-height: 70vh; width: 100%; object-fit: contain; }
+/* o vídeo encolhe para caber: no celular deitado os controles ficavam escondidos */
+.howbox { display: flex; flex-direction: column; touch-action: pan-y; }
+.howbox > * { flex-shrink: 0; }
+.howbox > .howplayer { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.howbox .howplayer video { flex: 0 1 auto; min-height: 0; }
 
 /* treino guiado: cartão no alto (sobre o deck inimigo), menor, sem tapar o botão Passar nem a mão */
 .coach { top: 1.5%; bottom: auto; left: 50%; width: min(60vw, 28em); padding: 0.5em 0.8em 0.6em; font-size: 0.85em; opacity: 0.96; }
 .bld .bcls, .bld .btrait { min-width: 7em; max-width: 10em; }
 
 /* botões do deck: três ações claras, fixas no fim da lista */
-.deckview:not(.bld) .dv-btns { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr; gap: 0.4em; padding: 0.6em 0 0.2em; background: linear-gradient(180deg, rgba(18, 16, 12, 0), #12100c 28%); }
+.deckview:not(.bld) .dv-btns { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4em; padding: 0.6em 0 0.2em; background: linear-gradient(180deg, rgba(18, 16, 12, 0), #12100c 28%); }
 .dvb { display: flex; align-items: center; justify-content: center; gap: 0.5em; padding: 0.55em 0.8em; border-radius: 0.6em; font-family: Georgia, serif; font-weight: 700; font-size: 0.85em; letter-spacing: 0.02em; cursor: pointer; border: 1px solid rgba(255, 220, 140, 0.45); color: #fff3d1; }
 .dvb span { font-size: 1.1em; opacity: 0.9; }
+/* duas colunas: os quatro botões não podem tapar a lista */
+.deckview:not(.bld) .dvb { gap: 0.35em; padding: 0.55em 0.3em; }
+@media (max-height: 480px) { .deckview .dvwl { width: 92px; flex: none; } }
 .dvb-use { background: linear-gradient(180deg, #ffd37a, #e08a1c 55%, #b8560e); color: #2b1503; border-color: #ffd37a; }
 .dvb-use.on { background: linear-gradient(180deg, #4f7a3a, #2f5222); color: #eaffd9; border-color: #8bd16a; cursor: default; }
 .dvb-edit { background: linear-gradient(180deg, #3a5f8f, #213b60); border-color: #7fa8d8; }
@@ -5087,15 +5123,19 @@ button.corner-r {
 .volbox { display: flex; flex-direction: column; gap: 0.5em; width: 100%; text-align: left; }
 .volbox .optsec { margin: 0.7em 0 0.1em; font-family: Georgia, serif; font-size: 0.8em; letter-spacing: 0.14em; text-transform: uppercase; color: #e9c46a; border-bottom: 1px solid rgba(233, 196, 106, 0.35); padding-bottom: 0.25em; }
 .volbox .optsec:first-child { margin-top: 0; }
-.volbox .volrow, .volbox .txtrow { display: grid; grid-template-columns: 9.5em 1fr; align-items: center; gap: 0.8em; padding: 0.25em 0; }
-.volbox .volrow { grid-template-columns: 9.5em 1fr 3em; }
+.volbox .volrow, .volbox .txtrow { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); align-items: center; gap: 0.8em; padding: 0.25em 0; }
+.volbox .volrow { grid-template-columns: 9.5em minmax(0, 1fr) 3em; }
+.volbox .volrow input { width: 100%; min-width: 0; }
 .volbox .volrow span, .volbox .txtrow > span { font-size: 0.85em; color: #e9dcc0; }
 .volbox .volrow b { text-align: right; font-size: 0.8em; color: #ffd37a; }
 .volbox .seg { display: flex; flex-wrap: wrap; gap: 0.35em; }
 .volbox .seg button { padding: 0.35em 0.9em; border-radius: 2em; font-size: 0.8em; }
-.volbox .dicecols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4em; }
+.volbox .dicecols { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.2em, 1fr)); gap: 0.4em; }
 .volbox .dicecols button { display: flex; align-items: center; justify-content: center; gap: 0.4em; border-radius: 0.6em; }
 .volbox .dicecols i { width: 1em; height: 1em; border-radius: 0.25em; display: inline-block; border: 1px solid rgba(255, 255, 255, 0.4); }
+.sheetbox.small .volbox .volrow { grid-template-columns: 7em minmax(0, 1fr) 3em; }
+.sheetbox.small .volbox .txtrow { grid-template-columns: 7em minmax(0, 1fr); }
+.sheetbox.small .volbox .dicecols { grid-template-columns: repeat(auto-fill, minmax(6.2em, 1fr)); }
 
 /* pacotes: arte própria por facção (public/ui/pacote-*.webp), com a borda serrilhada e o lacre de um pacote fechado */
 .pkbox { background: none; border: 0; box-shadow: none; border-radius: 0; overflow: visible; width: 100%; height: auto; aspect-ratio: 3 / 5; filter: drop-shadow(0 0.5em 0.8em rgba(0,0,0,0.65)); }
@@ -5162,6 +5202,7 @@ button.corner-r {
 .bld .filters { flex-wrap: wrap; margin-left: 5.4em; row-gap: 0.25em; }
 .bld .filters .bsearch { flex: 1 1 12em; max-width: 20em; min-width: 9em; font-size: 0.85em; padding: 0.4em 1em; }
 .bld .bcls, .bld .btrait { min-width: 8em; font-size: 0.8em; }
+.bld .bcls { max-width: 12em; } /* "Classe: todas" sem cortar */
 .bld .filters .bqty { margin-left: 0.3em; white-space: nowrap; }
 .bld .dv-list { flex: 0 0 min(24em, 30%); width: auto; min-width: 15em; background: rgba(0, 0, 0, 0.35); border-left: 1px solid var(--line); padding-left: 0.7em; display: flex; flex-direction: column; overflow-y: auto; }
 .bld .dv-list .bname { font-size: 1.05em; }
@@ -5283,4 +5324,13 @@ body.seats4.desktop .bigbtn { left: calc(91.5% - 37vh); font-size: 0.8em; paddin
 /* o estilo dos botões passava por cima do atributo hidden */
 .pk-btns [hidden] {
   display: none !important;
+}
+/* celular deitado: a fileira de baixo não pode ficar atrás do Continuar */
+@media (max-height: 480px) {
+  .pk-cards {
+    --cw: min(17vw, 32vh * 0.717);
+  }
+  .pk-card {
+    top: 44%;
+  }
 }
