@@ -16,7 +16,7 @@ regras só mudou no conserto do computador preso.
 
 **No celular**
 
-1. Logado no GitHub, abra [a execução do APK](https://github.com/DaniloXPTEAM/WarFan-Engine/actions/runs/51161527871).
+1. Logado no GitHub, abra [a execução do APK](https://github.com/DaniloXPTEAM/WarFan-Engine/actions/runs/51193348212).
 2. Em *Artifacts*, baixe **warlord-teste** (cerca de 180 MB), abra o `.zip` e toque no APK. O Android
    pode pedir para permitir a instalação.
 3. Ele instala como **Warlord Teste**, ao lado do jogo que você já tem, sem mexer nos seus dados.
@@ -209,8 +209,10 @@ mais forte. Não mudei, porque a IA é o último item do plano.
 | `b45972a` | mesa inteira na tela do computador |
 | `5b89290` | Jogar, Tutorial, regras numeradas, lista de deck e Grandes Casas |
 | `d7c74a2` | Lore com páginas ligadas, artes novas, prévia da carta e capas |
+| `f3fce06` | este relatório |
+| `9dc6a56` | revisão de botões, janelas, partida e pacotes |
 
-Até o `d7c74a2`, foram 101 arquivos alterados. Os principais:
+Até o `9dc6a56`, foram 105 arquivos alterados. Os principais:
 
 - `src/ui/`: `site.ts` (páginas), `lore.ts`, `regras.ts`, `lista.ts`, `icones.ts` e `menus.ts`
   (navegação)
