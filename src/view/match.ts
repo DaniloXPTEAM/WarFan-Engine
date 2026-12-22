@@ -257,10 +257,10 @@ export class Match {
     // PV do Warlord na mesma gota de sangue das cartas (em cima e embaixo)
     for (const k of ['lifeMe', 'lifeOpp']) this.el[k].querySelector('img')!.setAttribute('src', 'marca/gota.png');
     this.table.sync();
-    // site: começa com as linhas de frente em destaque (cartas no dobro do tamanho)
+    // site: começa com a mesa inteira, para nenhuma fileira ficar cortada (◆ ou a tecla 2 aproximam as linhas de frente)
     const c = this.table.camCtl;
     if (c.on) {
-      this.table.focus('centro');
+      this.table.focus('tudo');
       c.zoom = c.tz;
       c.x = c.tx;
       c.y = c.ty;
