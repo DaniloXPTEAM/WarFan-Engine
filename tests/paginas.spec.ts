@@ -51,6 +51,35 @@ test('Mesa: no computador começa com a mesa inteira', async ({ page, erros, isM
   expect(await page.evaluate(() => (window as any).__wl.match.table.camCtl.tz)).toBe(1);
 });
 
+test('Mesa: no computador, o mouse sobre uma carta mostra a carta grande', async ({ page, erros, isMobile }) => {
+  test.skip(isMobile, 'no celular se segura a carta');
+  await page.addInitScript(() => localStorage.setItem('wl-profile', JSON.stringify({ name: 'Teste', claimed: ['boas-vindas'], sleeve: 'protetor-forja' })));
+  await abrir(page);
+  await page.evaluate(() => (window as any).__wl.start({ kind: 'ai', deck: 'anoes', oppDeck: 'nothrog', level: 'facil' }));
+  await page.waitForFunction(() => (window as any).__wl.match?.table.units.size > 0);
+  // a capa vale só para as suas cartas
+  expect(
+    await page.evaluate(() => {
+      const t = (window as any).__wl.match.table;
+      const cartas = [...t.units.values()];
+      const verso = (meu: boolean) => cartas.find((o: any) => (o.owner === t.me) === meu).back.material.map;
+      return verso(true) === verso(false);
+    }),
+  ).toBe(false);
+  await expect(async () => {
+    const p = await page.evaluate(() => {
+      const t = (window as any).__wl.match.table;
+      return t.toScreen([...t.units.values()].find((o: any) => o.owner === t.me).pos);
+    });
+    await page.mouse.move(p.x - 2, p.y);
+    await page.mouse.move(p.x, p.y);
+    await expect(page.locator('.peek.on img')).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 30_000 });
+  await page.mouse.down();
+  await expect(page.locator('.peek')).not.toHaveClass(/\bon\b/);
+  await page.mouse.up();
+});
+
 test('Tutorial: treino guiado e vídeos', async ({ page, erros }) => {
   await abrir(page, 'tutorial');
   await expect(page.locator('.tut-videos video')).toHaveCount(2);
@@ -99,8 +128,40 @@ test('Lore: casas, estantes e filtro de facção', async ({ page, erros }) => {
   await expect(page.locator('.sec-casas h3')).toHaveCount(7);
   await page.click('[data-lore="casas"]');
   await expect(page.locator('.sec-casas h3').first()).toBeInViewport();
-  await page.click('[data-lore^="fac:"] >> nth=0');
+  await page.click('.tabs [data-tab="lore"]');
+  await page.click('.fac[data-pag="faccao/nothrog"]');
+  await page.click('[data-lore="fac:nothrog"]');
   await expect(page).toHaveURL(/#\/cartas$/);
+});
+
+test('Lore: páginas ligadas, Voltar e busca de personagem', async ({ page, erros }) => {
+  await abrir(page, 'lore');
+  await page.click('.fac[data-pag="faccao/freekingdoms"]');
+  await page.click('.wls .wl[data-pag="personagem/075"]');
+  await expect(page.locator('.pg-head h1')).toHaveText('Annetta Yscar');
+  await expect(page.locator('.wl[data-pag="personagem/X295"]')).toBeVisible(); // a outra Annetta
+  await page.click('[data-pag="casa/yscar"]');
+  await expect(page).toHaveURL(/#\/lore\/casa\/yscar$/);
+  await page.goBack();
+  await expect(page.locator('.pg-head h1')).toHaveText('Annetta Yscar');
+  // o Voltar do celular sobe uma página de cada vez, sem cair no Início
+  expect(await page.evaluate(() => (window as any).__wlBack())).toBe(true);
+  await expect(page.locator('.pg-head h1')).toHaveText('Reinos Livres');
+  await page.click('.tabs [data-tab="lore"]');
+  await expect(page.locator('.pg-head h1')).toHaveText('As Accordlands');
+
+  await abrir(page, 'lore/personagens');
+  await page.fill('.lq', 'annetta');
+  await expect(page.locator('.gente .wl:visible')).toHaveCount(2);
+  await abrir(page, 'lore/lugar/DG09');
+  await expect(page.locator('.pg-head h1')).toHaveText('Castle Loranth');
+});
+
+test('Loja: capa de carta própria', async ({ page, erros }) => {
+  await abrir(page, 'loja');
+  await page.click('[data-sleeve="protetor-forja"]');
+  expect(await perfil(page)).toMatchObject({ sleeve: 'protetor-forja' });
+  await expect(page.locator('[data-sleeve="none"]')).toBeVisible();
 });
 
 test('Eventos e Taverna abrem pelo menu', async ({ page, erros }) => {

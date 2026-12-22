@@ -1,5 +1,5 @@
 // Layout de site (referência: forgottenaccord.com): barra de navegação, cabeçalho e rodapé de página
-// e as páginas Cartas, Eventos, Taverna, Regras e Lore. As telas que já existiam (Decks, Pacotes,
+// e as páginas Cartas, Jogar, Tutorial, Eventos, Taverna e Regras (a Lore fica em lore.ts). As telas que já existiam (Decks, Pacotes,
 // Perfil...) continuam em menus.ts e usam o mesmo cabeçalho.
 
 import { CARDS, CLASS_NAMES, DECKS, FACTION_NAMES, TRAIT_PT, deckByKey } from '../engine/cards.ts';
@@ -13,10 +13,10 @@ import { guiaDeRegras, idDaRegra } from './regras.ts';
 import type { Icone } from './icones.ts';
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-const semAcento = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export const semAcento = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const num = (n: number) => n.toLocaleString('pt-BR');
 /** Cartas do jogo, sem as fichas. */
-const catalogo = (): CardDef[] => Object.values(CARDS).filter((c) => !c.token);
+export const catalogo = (): CardDef[] => Object.values(CARDS).filter((c) => !c.token);
 
 // ------------------------------------------------------------------ barra de navegação
 
@@ -37,7 +37,7 @@ const PAI: Record<string, string> = { store: 'packs', mastery: 'profile', achiev
 export function barra(o: { aba: string; ouro: number; gemas: number; avisos: number; avatar: string }): string {
   const on = PAI[o.aba] ?? o.aba;
   return `<header class="topbar site">
-    <button class="brand" data-go="home" aria-label="Início"><img src="marca/wd.svg" alt=""><span>Warlord <em>Mesa</em></span></button>
+    <button class="brand" data-go="home" aria-label="Início"><img src="marca/logo.webp" alt=""><span>Warlord <em>Mesa</em></span></button>
     <nav class="tabs">${MENU.map((m) => `<button ${m.tab ? `data-tab="${m.tab}"` : `data-go="${m.go}"`} class="${m.tab === on ? 'on' : ''}" aria-label="${m.nome}">${icone(m.ic)}<span>${m.nome}</span></button>`).join('')}</nav>
     <div class="wallet">
       <span class="cur" title="Ouro"><img src="marca/moeda.svg" alt="Ouro">${num(o.ouro)}</span>
@@ -232,7 +232,7 @@ const botoes = (attr: string, lista: [string, string][], atual: string) =>
 export function paginaJogar(o: { deck: string; opp: string; nivel: string; formato: OnlineMode; soSite: string | null }): string {
   const meu = deckByKey(o.deck);
   return pagina(
-    { arte: arte('topo-eventos'), titulo: 'Jogar', frase: 'Escolha o deck, o adversário e entre na mesa.', sub: subAbas(SUB_JOGAR, 'play') },
+    { arte: `${arte('topo-jogar')};background-position:50% 42%`, titulo: 'Jogar', frase: 'Escolha o deck, o adversário e entre na mesa.', sub: subAbas(SUB_JOGAR, 'play') },
     secao(
       'Seu deck',
       `<div class="jg-decks">${DECKS.map((d) => `<button class="pdeck ${d.key === o.deck ? 'on' : ''}" data-jdeck="${d.key}"><div class="dart" style="${portraitStyle(d.warlord)}"></div><b>${esc(d.name)}</b></button>`).join('')}</div>
@@ -430,103 +430,4 @@ export function ligarRegras(root: HTMLElement, zoom: (id: string) => void): void
     destacar(li);
     setTimeout(() => rolar(li, false), 60);
   }
-}
-
-// ------------------------------------------------------------------ Lore
-
-/** Warlord que aparece no quadro de cada facção. */
-const DESTAQUE: Partial<Record<Faction, string>> = { deverenian: '006', forges: '038', elves: 'X260', freekingdoms: '075', mercenary: '098', nothrog: '154', chosen: 'X184' };
-
-/** Fundo recortado na ilustração de uma masmorra (elas só têm a imagem da carta inteira). */
-const masmorra = (id: string) => `background:url(cartas/${id}.webp) 53% 25% / 135% no-repeat`;
-
-/** Estantes da Lore. `alvo` é o que o quadro abre; sem alvo, o texto ainda está por escrever. */
-const ESTANTES: { ic: Icone; nome: string; texto: string; fundo: () => string; alvo?: string }[] = [
-  { ic: 'mapa', nome: 'Atlas', texto: 'O mapa das terras onde a guerra acontece.', fundo: () => `${arte('hero-inicio')};background-size:cover;background-position:50% 55%` },
-  { ic: 'ampulheta', nome: 'Crônica', texto: 'O que aconteceu, e em que ordem.', fundo: () => portraitStyle('038') },
-  { ic: 'pessoa', nome: 'Quem anda pelas Accordlands', texto: 'Cada personagem, do recruta ao Warlord.', fundo: () => portraitStyle('154'), alvo: 'tipo:character' },
-  { ic: 'estandarte', nome: 'Grandes Casas', texto: 'Quem divide o mesmo sobrenome nas cartas.', fundo: () => portraitStyle('X260'), alvo: 'casas' },
-  { ic: 'sol', nome: 'Panteão e Cosmos', texto: 'Deuses, luas e a Tempestade.', fundo: () => portraitStyle('X288') },
-  { ic: 'dragao', nome: 'Bestiário', texto: 'Os monstros que as cartas chamam para a mesa.', fundo: () => portraitStyle('125'), alvo: 'traco:Monster' },
-  { ic: 'cristal', nome: 'Relíquias', texto: 'Itens únicos e épicos.', fundo: () => portraitStyle('350'), alvo: 'reliquias' },
-  { ic: 'saga', nome: 'Sagas', texto: 'As grandes campanhas da guerra.', fundo: () => portraitStyle('006') },
-  { ic: 'pena', nome: 'Os escribas discordam', texto: 'Versões diferentes do mesmo fato.', fundo: () => portraitStyle('X282') },
-  { ic: 'teia', nome: 'A Teia', texto: 'Alianças, rivalidades e traições.', fundo: () => portraitStyle('VEX01') },
-  { ic: 'brasao', nome: 'Heráldica', texto: 'Os símbolos das sete facções.', fundo: () => portraitStyle('A458'), alvo: 'faccoes' },
-  { ic: 'masmorra', nome: 'Masmorras', texto: 'Os lugares que dividem a mesa.', fundo: () => masmorra('DG09'), alvo: 'tipo:dungeon' },
-];
-
-// Sobrenomes que se repetem nas cartas: é o que os dados dizem sobre famílias, sem inventar história.
-const CASAS = ['Yscar', 'Dythanus', 'Tansiq', 'Calix', 'Netheryn', 'Rowan', 'Umbala'];
-// o Avatar of Yscar é uma encarnação invocada, não um parente
-const daCasa = (casa: string) => catalogo().filter((c) => c.type === 'character' && !c.name.startsWith('Avatar of') && new RegExp(`\\b${casa}\\b`).test(c.name));
-
-export function paginaLore(): string {
-  const cartas = catalogo();
-  const faccoes = FACOES.map((f) => {
-    const gente = cartas.filter((c) => c.type === 'character' && (c.faction === f.k || c.faction2 === f.k));
-    const classes = (Object.keys(CLASS_NAMES) as Klass[])
-      .filter((k) => k !== 'classless')
-      .map((k) => [k, gente.filter((c) => c.classes.includes(k)).length] as const)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 2)
-      .map(([k]) => CLASS_NAMES[k]);
-    const w = CARDS[DESTAQUE[f.k] ?? ''];
-    return `<button class="fac" data-lore="fac:${f.k}" style="--c:${f.cor};--c2:${f.cor2}">
-      <img src="faccoes/${f.emb}.webp" alt="">
-      <span><b>${esc(FACTION_NAMES[f.k])}</b><small>${gente.length} personagens · ${classes.join(' e ')}</small>${w ? `<small class="lider">${esc(w.name)}</small>` : ''}</span>
-    </button>`;
-  }).join('');
-
-  const warlords = cartas.filter((c) => c.warlord);
-  const primeiros = Object.values(DESTAQUE) as string[];
-  const vitrine = [...primeiros.map((id) => CARDS[id]).filter(Boolean), ...warlords.filter((c) => !primeiros.includes(c.id))].slice(0, 14);
-
-  const comTexto = cartas.filter((c) => c.type === 'character' && c.text);
-  const folha = comTexto[Math.floor(Math.random() * comTexto.length)];
-
-  return pagina(
-    { arte: arte('topo-lore'), titulo: 'As Accordlands', frase: 'Facções, Warlords e o mundo por trás das cartas.' },
-    secao('As potências da era', `<div class="facs">${faccoes}</div>`, 'sec-facs') +
-      secao(
-        'Warlords desta era',
-        `<div class="wls">${vitrine.map((c) => `<button class="wl" data-zoom="${c.id}" data-zid="${c.id}" style="${portraitStyle(c.id)}"><b>${esc(c.name)}</b></button>`).join('')}</div>
-         <button class="btn-gray small" data-lore="tipo:warlord">Ver os ${warlords.length} Warlords</button>`,
-      ) +
-      secao(
-        'As estantes',
-        `<div class="estantes">${ESTANTES.map(
-          (e) => `<button class="est ${e.alvo ? '' : 'soon'}" ${e.alvo ? `data-lore="${e.alvo}"` : 'disabled'}>
-            <span class="est-art" style="${e.fundo()}"></span>
-            <span class="est-txt">${icone(e.ic)}<b>${e.nome}</b><small>${e.texto}</small></span>
-            ${e.alvo ? '' : '<em class="tag">Em breve</em>'}
-          </button>`,
-        ).join('')}</div>`,
-      ) +
-      secao(
-        'Grandes Casas',
-        CASAS.map((casa) => {
-          const gente = daCasa(casa);
-          return `<h3 class="casa">${casa} <small>${gente.length} personagens</small></h3><div class="wls">${gente.map((c) => `<button class="wl" data-zoom="${c.id}" data-zid="${c.id}" style="${portraitStyle(c.id)}"><b>${esc(c.name)}</b></button>`).join('')}</div>`;
-        }).join(''),
-        'sec-casas',
-      ) +
-      secao(
-        'Uma página das estantes',
-        `<div class="folha">
-          <button class="folha-art" data-zoom="${folha.id}" data-zid="${folha.id}" style="${portraitStyle(folha.id)}" aria-label="${esc(folha.name)}"></button>
-          <div><span class="tag">Personagem</span><h3>${esc(folha.name)}</h3><p class="tl">${esc(folha.typeline)}</p><p>${esc(folha.text)}</p><button class="btn-blue small" data-zoom="${folha.id}">Abrir a carta</button></div>
-        </div>
-        <p class="nota">Os contos oficiais da saga são da <a href="https://www.warlordsots.com/" target="_blank" rel="noopener">Kingswood Games</a> e saem no <a href="https://www.patreon.com/kingswoodgames" target="_blank" rel="noopener">Patreon deles</a>.</p>`,
-      ),
-  );
-}
-
-/** Filtro de Cartas pedido por um quadro da Lore. */
-export function filtroDaLore(alvo: string): FiltroCartas {
-  const [tipo, v] = alvo.split(':');
-  if (tipo === 'fac') return { faccao: v };
-  if (tipo === 'traco') return { traco: v };
-  if (tipo === 'reliquias') return { tipo: 'item', reliquias: true };
-  return { tipo: v };
 }

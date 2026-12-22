@@ -6,7 +6,7 @@ import { openCardZoom } from '../view/zoom.ts';
 import type { Faction } from '../engine/cards.ts';
 import { CARDS, CLASS_NAMES, DECKS, FACTION_NAMES, TRAIT_PT, deckByKey, cardImage, cardImageSmall, cardAllowed, checkDeck, isFaction, sharesFaction, armyCandidates, isCustomDeck, registerDeck, removeDeck } from '../engine/cards.ts';
 import type { CardDef, DeckDef } from '../engine/cards.ts';
-import { portraitBig, portraitStyle, setSleeve } from '../view/assets.ts';
+import { portraitBig, portraitStyle, setSleeve, PROTETORES, versoProprio } from '../view/assets.ts';
 import { FACOES, PRECO_PACOTE, abrirPacote, imgFolio, pacoteHtml } from './boosters.ts';
 import { sfx, duckMusic } from '../audio.ts';
 import { PROVEDORES, testLLMConnection } from '../engine/llm/index.ts';
@@ -14,8 +14,9 @@ import { bindVolume, volumeHtml } from './volume.ts';
 import { SO_NO_SITE, smallScreen } from '../net/online.ts';
 import type { OnlineMode } from '../net/online.ts';
 import { icone } from './icones.ts';
-import { NIVEIS_DE_BOT, RODAPE, VIDEOS, arte, barra, bloco, esc, filtroDaLore, ligarCartas, ligarRegras, pagina, paginaCartas, paginaEventos, paginaJogar, paginaLore, paginaRegras, paginaTaverna, paginaTutorial, secao, subAbas } from './site.ts';
+import { NIVEIS_DE_BOT, RODAPE, VIDEOS, arte, barra, bloco, esc, ligarCartas, ligarRegras, pagina, paginaCartas, paginaEventos, paginaJogar, paginaRegras, paginaTaverna, paginaTutorial, secao, subAbas } from './site.ts';
 import type { FiltroCartas } from './site.ts';
+import { filtroDaLore, ligarLore, paginaLore } from './lore.ts';
 import { escreverLista, lerLista } from './lista.ts';
 
 /** Nomes dos traços em português (o que não estiver aqui aparece como está na carta). */
@@ -250,8 +251,11 @@ export class Menus {
     this.p = loadProfile();
     setSleeve(this.p.sleeve ?? null);
     document.addEventListener('wl-rules', () => this.openBook());
-    window.addEventListener('popstate', () => {
-      if (this.root.classList.contains('on')) this.show(telaDoEndereco(), false);
+    window.addEventListener('popstate', (ev) => {
+      if (!this.root.classList.contains('on')) return;
+      this.show(telaDoEndereco(), false);
+      // na Lore, cada página volta na rolagem em que foi deixada
+      if (this.tab === 'lore') this.root.querySelector('.screen')!.scrollTop = (ev.state as { y?: number } | null)?.y ?? 0;
     });
   }
 
@@ -273,6 +277,12 @@ export class Menus {
       const btn = el.querySelector<HTMLElement>(k === 'modal' ? '.mclose' : '.dx');
       if (btn) btn.click();
       else el.classList.remove('on');
+      return true;
+    }
+    if (this.tab === 'lore' && this.root.classList.contains('on') && /^#\/?lore\/./.test(location.hash)) {
+      // o Voltar do celular sai da página de um personagem para a anterior, não para o Início
+      if ((history.state as { lore?: boolean } | null)?.lore) history.back();
+      else this.irLore('');
       return true;
     }
     if (this.tab !== 'home' && this.root.classList.contains('on')) {
@@ -358,7 +368,9 @@ export class Menus {
       b.addEventListener('click', () => {
         sfx.click();
         if (b.dataset.tab === 'collection') this.filtro = {};
-        this.show(b.dataset.tab);
+        // a aba Lore, tocada de dentro de uma página dela, volta para o começo
+        if (b.dataset.tab === 'lore' && this.tab === 'lore') this.irLore('');
+        else this.show(b.dataset.tab);
       }),
     );
     this.root.querySelectorAll<HTMLButtonElement>('[data-top]').forEach((b) =>
@@ -399,7 +411,7 @@ export class Menus {
       case 'rules':
         return paginaRegras();
       case 'lore':
-        return paginaLore();
+        return paginaLore(location.hash.replace(/^#\/?/, '').split('/').slice(1));
       case 'play':
         return paginaJogar({
           deck: this.p.deck,
@@ -430,11 +442,12 @@ export class Menus {
       { art: 'X295', title: 'Annetta, a Líder da Festa', text: 'Os licantropos ganham Support: quem está ao lado deles ganha +2 de ATK, CA e perícia. Formas de Licantropo, Leonora, Leon e a matilha dos Yscar.', go: 'deck:annetta' },
       { art: 'X287', title: 'Nothrogs Feridos', text: "Fo'ttr'ak'ka: os Nothrogs feridos golpeiam uma fileira a mais e ganham +1 PV na hora de morrer.", go: 'deck:fottrakka' },
       { art: 'X288', title: 'Ginerva da Lua', text: 'Dois d20 guardados a cada turno: a vidente troca a rolagem de um golpe, seu ou do inimigo, pelo valor do dado.', go: 'deck:ginerva' },
-      { art: 'novidade4p', title: 'Vem aí: 4 jogadores', text: 'Partidas de 4: em duplas (2 contra 2) ou todos contra todos. Novidades chegando em breve.', go: 'play:friend' },
+      { art: 'novidade4p', title: '4 jogadores', text: 'Salas para quatro: em duplas (2x2) ou cada um por si. Precisa de tela grande, no computador.', go: 'play:friend' },
     ];
     const lv = level(p.xp);
     const botaoSlide = (go: string) => (go === 'book' ? 'Abrir o livro' : go === 'howto' ? 'Assistir aos vídeos' : go.startsWith('card:') ? 'Ver a carta' : go.startsWith('play') ? 'Jogar com amigos' : 'Ver o deck');
-    const atalhos = `<div class="tiles">
+    const atalhos = `<div class="tiles atalhos">
+      ${bloco({ ic: 'treino', titulo: 'Tutorial', texto: 'Treino passo a passo e dois vídeos', attr: 'data-tab="tutorial"' })}
       ${bloco({ ic: 'jogar', titulo: 'Contra o computador', texto: 'Quatro dificuldades, com qualquer deck', attr: 'data-go="play:ai"' })}
       ${bloco({ ic: 'amigos', titulo: 'Com um amigo', texto: 'Sala com código de 5 letras', attr: 'data-go="play:friend"' })}
       ${bloco({ ic: 'decks', titulo: 'Montar decks', texto: `${DECKS.filter((d) => !isCustomDeck(d.key)).length} decks prontos, e os que você criar`, attr: 'data-tab="decks"' })}
@@ -462,6 +475,7 @@ export class Menus {
     return `<div class="pg">
       <section class="hero" style="${arte('hero-inicio')}">
         <div class="hero-txt">
+          <img class="hero-logo" src="marca/logo.webp" alt="">
           <h1>Warlord Mesa</h1>
           <p>Um jogo de fãs, de graça, de Warlord: Saga of the Storm. Monte o seu exército e lute numa mesa em 3D.</p>
           <div class="hero-cta">
@@ -540,15 +554,22 @@ export class Menus {
       `<div class="storebox">
       <h3>Pacotes de facção <small>(ouro)</small></h3>
       <div class="shelf2">${FACOES.map((f) => `<div class="offer2"><div class="mini">${pacoteHtml(f)}</div><b>${f.nome}</b><button class="btn-blue small" data-buy="pack:${f.k}"><img src="marca/moeda.svg" alt="">${PRECO_PACOTE.toLocaleString('pt-BR')}</button></div>`).join('')}</div>
-      <h3>Capas de carta <small>(cristais)</small></h3>
-      <p class="hint">A capa é o verso das suas cartas na mesa: o rosto do Warlord escolhido.</p>
+      <h3>Capas de carta <small>(grátis)</small></h3>
+      <p class="hint">A capa é o verso das suas cartas na mesa.</p>
+      <div class="shelf2">${[{ id: 'none', nome: 'Padrão' }, ...PROTETORES]
+        .map((v) => {
+          const btn = (p.sleeve ?? 'none') === v.id ? '<button class="btn-gray small" disabled>Em uso</button>' : `<button class="btn-orange small" data-sleeve="${v.id}">Usar</button>`;
+          return `<div class="offer2"><div class="oart verso-arte" style="background-image:url(${versoProprio(v.id === 'none' ? null : v.id)})"></div><b>${v.nome}</b>${btn}</div>`;
+        })
+        .join('')}</div>
+      <h3>Capas de Warlord <small>(cristais)</small></h3>
+      <p class="hint">O verso das suas cartas com o rosto do Warlord escolhido.</p>
       <div class="shelf2">${warlords
         .map((w) => {
           const btn = owned.has(w) ? (p.sleeve === w ? '<button class="btn-gray small" disabled>Em uso</button>' : `<button class="btn-orange small" data-sleeve="${w}">Usar</button>`) : `<button class="btn-blue small" data-buy="sleeve:${w}"><img src="marca/gema.svg" alt="">${SLEEVE_PRICE}</button>`;
           return `<div class="offer2"><div class="oart" style="${portraitStyle(w)}"></div><b>${esc(CARDS[w].name)}</b>${btn}</div>`;
         })
         .join('')}</div>
-      ${p.sleeve ? '<button class="btn-gray small" data-sleeve="none">Voltar à capa padrão</button>' : ''}
       <p class="demo-note">Ouro e cristais são só do jogo: nada aqui é pago de verdade.</p>
     </div>`,
     );
@@ -737,6 +758,16 @@ export class Menus {
     if (tab === 'collection') ligarCartas(r, this.filtro);
     if (tab === 'rules') ligarRegras(r, (id) => this.zoom(id));
     r.querySelectorAll<HTMLElement>('[data-ev]').forEach((b) => b.addEventListener('click', () => this.evento(b.dataset.ev!)));
+    r.querySelectorAll<HTMLElement>('[data-pag]').forEach((b) =>
+      b.addEventListener('click', () => {
+        sfx.click();
+        this.irLore(b.dataset.pag!);
+      }),
+    );
+    if (tab === 'lore') {
+      ligarLore(r);
+      loadNear(r.querySelector('.screen'));
+    }
     r.querySelectorAll<HTMLElement>('[data-lore]').forEach((b) =>
       b.addEventListener('click', () => {
         sfx.click();
@@ -770,6 +801,15 @@ export class Menus {
     r.querySelectorAll<HTMLElement>('[data-pack]').forEach((b) => b.addEventListener('click', () => this.openPack(b.dataset.pack as Faction)));
     r.querySelectorAll<HTMLElement>('[data-buy]').forEach((b) => b.addEventListener('click', () => this.buy(b.dataset.buy!)));
     r.querySelectorAll<HTMLElement>('[data-sleeve]').forEach((b) => b.addEventListener('click', () => this.equipSleeve(b.dataset.sleeve!)));
+  }
+
+  /** Troca de página dentro da Lore (personagem, facção…); o Voltar do navegador refaz o caminho. */
+  private irLore(pagina: string): void {
+    // guarda a rolagem desta página para o Voltar cair no mesmo ponto
+    history.replaceState({ ...history.state, y: this.root.querySelector('.screen')?.scrollTop ?? 0 }, '');
+    history.pushState({ lore: true }, '', pagina ? `#/lore/${pagina}` : '#/lore');
+    this.show('lore', false);
+    this.root.querySelector('.screen')!.scrollTop = 0;
   }
 
   private moveSlide(d: number): void {

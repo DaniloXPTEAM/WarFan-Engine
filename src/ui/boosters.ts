@@ -1,7 +1,7 @@
 // Pacotes (boosters) por facção e a animação de abertura no estilo do Magic: Arena:
 // o pacote balança, a parte de cima rasga e voa, um clarão sai, as cartas são distribuídas viradas para baixo
-// e cada uma vira com um toque (as raras ganham brilho dourado). Sem arte oficial de booster: o pacote é
-// desenhado em CSS com o emblema e a cor da facção (public/faccoes).
+// e cada uma vira com um toque (as raras ganham brilho dourado). O pacote usa uma arte nossa por
+// facção (não é a embalagem oficial), com o emblema da facção na fita.
 
 import { CARDS, cardImageSmall } from '../engine/cards.ts';
 import type { CardDef, Faction } from '../engine/cards.ts';
@@ -69,14 +69,10 @@ export function sortearPacote(k: Faction): CardDef[] {
   return out.sort(() => Math.random() - 0.5);
 }
 
-/** O pacote: arte real do booster (arqueira ou anão) com a fita da facção no lugar do nome do Warlord. */
-const ANAO = new Set<string>(['forges', 'nothrog', 'deverenian']);
-const MATIZ: Record<string, number> = { nothrog: 0, forges: 0, deverenian: 0, mercenary: 0, freekingdoms: 0, elves: 0, chosen: 0 };
+/** O pacote: a arte da facção (public/ui/pacote-*.webp) com a fita do nome por cima. */
 export function pacoteHtml(f: (typeof FACOES)[number], extra = ''): string {
-  const anao = ANAO.has(f.k);
-  const img = anao ? 'boosters/pack-anao.png' : 'boosters/pack-arqueira.png';
-  return `<div class="pkbox ${anao ? 'anao' : 'arq'} ${extra}" style="--c:${f.cor};--c2:${f.cor2};--hue:${MATIZ[f.k] ?? 0}deg">
-    <img class="pkimg" src="${img}" alt="" draggable="false"><i class="pkfoil"></i>
+  return `<div class="pkbox ${extra}" style="--c:${f.cor};--c2:${f.cor2}">
+    <img class="pkimg" src="ui/pacote-${f.k}.webp" alt="" draggable="false"><i class="pkfoil"></i>
     <div class="pkfita"><img src="faccoes/${f.emb}.webp" alt=""><b>${f.nome}</b></div>
   </div>`;
 }
@@ -162,7 +158,7 @@ export function abrirPacote(host: HTMLElement, f: (typeof FACOES)[number], onZoo
         .map((c, i) => {
           const r = raridade(c);
           const fo = foils.has(c.id);
-          return `<button class="pk-card ${r === 'rara' ? 'rara' : ''} ${fo ? 'foil' : ''}" style="--i:${i}" data-id="${c.id}" aria-label="Carta ${i + 1}"><span class="pk-in"><span class="pk-back"></span><span class="pk-front">${imgFolio(c.id, fo)}</span></span><em>${r === 'rara' ? `<i>★</i>${fo ? 'Folio' : 'Rara'}<i>★</i>` : ''}</em></button>`;
+          return `<button class="pk-card ${r === 'rara' ? 'rara' : ''} ${fo ? 'foil' : ''}" style="--i:${i}" data-id="${c.id}" aria-label="Carta ${i + 1}"><span class="pk-in"><span class="pk-back" style="background-image:url(ui/verso.webp)"></span><span class="pk-front">${imgFolio(c.id, fo)}</span></span><em>${r === 'rara' ? `<i>★</i>${fo ? 'Folio' : 'Rara'}<i>★</i>` : ''}</em></button>`;
         })
         .join('');
       cards.querySelectorAll<HTMLElement>('.pk-card').forEach((c) =>

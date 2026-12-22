@@ -231,6 +231,7 @@ export class Table {
     let back: THREE.Mesh | undefined;
     let canvas: HTMLCanvasElement | undefined;
     let tex: THREE.CanvasTexture | undefined;
+    const verso = cardBack(owner === this.me);
     if (kind === 'tile') {
       canvas = document.createElement('canvas');
       canvas.width = TILE_W;
@@ -239,13 +240,13 @@ export class Table {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 4;
       front = new THREE.Mesh(this.cardGeo, new THREE.MeshBasicMaterial({ map: tex, alphaMap: cardAlpha(), transparent: true }));
-      back = new THREE.Mesh(this.cardGeo, new THREE.MeshBasicMaterial({ map: cardBack(), alphaMap: cardAlpha(), transparent: true }));
+      back = new THREE.Mesh(this.cardGeo, new THREE.MeshBasicMaterial({ map: verso, alphaMap: cardAlpha(), transparent: true }));
       back.rotation.y = Math.PI;
       group.add(back);
     } else {
-      const fm = new THREE.MeshBasicMaterial({ map: kind === 'card' ? cardTexture(id) : cardBack(), alphaMap: cardAlpha(), transparent: true });
+      const fm = new THREE.MeshBasicMaterial({ map: kind === 'card' ? cardTexture(id) : verso, alphaMap: cardAlpha(), transparent: true });
       front = new THREE.Mesh(this.cardGeo, fm);
-      back = new THREE.Mesh(this.cardGeo, new THREE.MeshBasicMaterial({ map: cardBack(), alphaMap: cardAlpha(), transparent: true }));
+      back = new THREE.Mesh(this.cardGeo, new THREE.MeshBasicMaterial({ map: verso, alphaMap: cardAlpha(), transparent: true }));
       back.rotation.y = Math.PI;
       group.add(back);
     }
@@ -866,7 +867,7 @@ export class Table {
       const wsc = this.worldW(s.sx, s.sy, 0, (s.ch * this.h) / CARD_RATIO / this.w);
       for (let k = 0; k < layers; k++) {
         // as de baixo mostram só a borda clara (miolo do maço); a de cima, o verso
-        const m = new THREE.Mesh(this.cardGeo, new THREE.MeshBasicMaterial({ map: cardBack(), alphaMap: cardAlpha(), transparent: true, color: k === layers - 1 ? 0xffffff : k % 2 ? 0xb8ad98 : 0x8f8676 }));
+        const m = new THREE.Mesh(this.cardGeo, new THREE.MeshBasicMaterial({ map: cardBack(p === this.me), alphaMap: cardAlpha(), transparent: true, color: k === layers - 1 ? 0xffffff : k % 2 ? 0xb8ad98 : 0x8f8676 }));
         // pilha de verdade: cada carta um pouco fora do lugar, uma delas puxada para o lado
         const j = (a: number) => Math.sin((p + 1) * 91.7 + k * 37.3 + a) * 0.5;
         const pulled = k === layers - 3 ? 1 : 0;
