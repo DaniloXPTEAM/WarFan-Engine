@@ -1,0 +1,22 @@
+Músicas de fundo: todas em domínio público (CC0 1.0), sem obrigação de crédito.
+Baixadas do OpenGameArt em 10/12/2026 e convertidas para OGG (volume igualado).
+
+menu.ogg    "Medieval: The Old Tower Inn" (versão em loop), RandomMind
+            https://opengameart.org/content/medieval-the-old-tower-inn
+mesa-1.ogg  "War Theme" (versão 2), Spring Spring
+            https://opengameart.org/content/war-theme
+mesa-2.ogg  "Medieval Battle" (battle_8), RandomMind
+            https://opengameart.org/content/medieval-battle
+
+Baixadas do OpenGameArt em 16/12/2026 (também CC0 1.0) e convertidas para OGG (volume igualado):
+
+menu-2.ogg  "Medieval: Exploration", RandomMind
+            https://opengameart.org/content/medieval-exploration
+menu-3.ogg  "Medieval: The Bard's Tale" (versão em loop), RandomMind
+            https://opengameart.org/content/medieval-the-bards-tale
+mesa-3.ogg  "The Battlefield", Umplix
+            https://opengameart.org/content/the-battlefield
+mesa-4.ogg  "Battle Theme A", cynicmusic
+            https://opengameart.org/content/battle-theme-a
+mesa-5.ogg  "Call to Battle", Eldritch Grim
+            https://opengameart.org/content/call-to-battle

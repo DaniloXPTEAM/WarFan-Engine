@@ -1,0 +1,17 @@
+import { chromium } from '@playwright/test';
+const b = await chromium.launch({ channel: 'msedge', args: ['--use-gl=angle', '--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
+const page = await ctx.newPage();
+page.on('pageerror', (e) => console.log('pageerror', e.message));
+await page.goto('http://127.0.0.1:5190/');
+await page.waitForTimeout(1500);
+await page.screenshot({ path: 'artifacts/tut/00-home.png' });
+await page.evaluate(() => window.__wl.start({ kind: 'ai', deck: 'lobisomem', oppDeck: 'anoes', level: 'facil' }));
+await page.waitForFunction(() => document.body.classList.contains('playing'), null, { timeout: 30000 });
+await page.waitForTimeout(6000);
+await page.screenshot({ path: 'artifacts/tut/01-mesa.png' });
+await page.waitForFunction(() => window.__wl.match.pending?.req?.kind === 'order', null, { timeout: 60000 }).catch(() => console.log('sem ordem'));
+await page.waitForTimeout(800);
+await page.screenshot({ path: 'artifacts/tut/02-ordem.png' });
+console.log(await page.evaluate(() => { const r = window.__wl.match.pending?.req; return JSON.stringify({ kind: r?.kind, n: r?.orders?.length, ords: r?.orders?.slice(0, 6).map((o) => [o.kind, o.label]) }); }));
+await b.close();

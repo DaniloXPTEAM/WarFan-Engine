@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".55" stop-color="#d9a441"/><stop offset="1" stop-color="#8a5a1c"/></linearGradient>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1414"/><stop offset="1" stop-color="#140808"/></linearGradient>
+  </defs>
+  <path d="M64 5 L116 20 V60 C116 92 92 113 64 123 C36 113 12 92 12 60 V20 Z" fill="url(#s)" stroke="url(#g)" stroke-width="5"/>
+  <path d="M64 15 L106 27 V60 C106 86 87 104 64 112 C41 104 22 86 22 60 V27 Z" fill="none" stroke="#d9a441" stroke-opacity=".35" stroke-width="1.5"/>
+  <!-- W de lâminas: o pico do meio é uma espada -->
+  <path d="M26 36 H42 L50 70 L58 46 H70 L78 70 L86 36 H102 L86 92 H72 L64 66 L56 92 H42 Z" fill="url(#g)" stroke="#2a1306" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M64 22 L68 30 V50 H60 V30 Z" fill="url(#g)" stroke="#2a1306" stroke-width="1.5"/>
+  <rect x="55" y="48" width="18" height="4" rx="1.5" fill="url(#g)" stroke="#2a1306" stroke-width="1"/>
+  <text x="64" y="108" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="13" letter-spacing="2" fill="#ffe7a8">WD</text>
+</svg>

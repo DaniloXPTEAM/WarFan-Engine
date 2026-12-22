@@ -1,0 +1,24 @@
+import { chromium } from '@playwright/test';
+const b = await chromium.launch({ channel: 'msedge', args: ['--use-gl=angle', '--ignore-gpu-blocklist'] });
+const page = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+await page.goto('http://127.0.0.1:5195/'); await page.waitForTimeout(1500);
+await page.screenshot({ path: 'artifacts/ui/p-1-primeira-abertura.png' });
+await page.fill('.nameinput', 'Teste'); await page.click('.nok'); await page.waitForTimeout(500);
+console.log('perfil salvo:', await page.evaluate(() => JSON.parse(localStorage.getItem('wl-profile')).name));
+await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('wl-profile')); p.claimed=['boas-vindas']; p.llmKeys={gemini:'x'}; localStorage.setItem('wl-profile', JSON.stringify(p)); });
+await page.reload(); await page.waitForTimeout(1500);
+await page.click('[data-tab="profile"]').catch(()=>{}); await page.waitForTimeout(400);
+await page.screenshot({ path: 'artifacts/ui/p-2-perfil.png' });
+await page.click('[data-act="logout"]'); await page.waitForTimeout(400);
+await page.screenshot({ path: 'artifacts/ui/p-3-confirma.png' });
+await page.click('.lgo'); await page.waitForTimeout(1500);
+console.log('após sair, chaves mantidas:', await page.evaluate(() => JSON.parse(localStorage.getItem('wl-profile')||'{}').llmKeys), 'modal de nome:', await page.locator('.nameinput').count());
+// lobby entrar com erro
+await page.fill('.nameinput', 'Primo'); await page.click('.nok'); await page.waitForTimeout(500);
+await page.evaluate(() => window.__wl.start({ kind: 'join', code: 'ZZZZZ', deck: 'anoes' }));
+await page.waitForTimeout(9000);
+await page.screenshot({ path: 'artifacts/ui/p-4-lobby.png' });
+console.log('lobby:', (await page.locator('.lobby').innerText()).replace(/\n/g,' | '));
+console.log('erros', errs);
+await b.close();

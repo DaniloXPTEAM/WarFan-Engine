@@ -1,0 +1,33 @@
+// Opções (engrenagem) com a mesa em pé.
+import { chromium } from '@playwright/test';
+import fs from 'node:fs';
+const out = 'artifacts/opcoes-em-pe';
+fs.mkdirSync(out, { recursive: true });
+const b = await chromium.launch({ channel: 'msedge', args: ['--use-gl=angle', '--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport: { width: 904, height: 407 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.addInitScript(() => {
+  const p = JSON.parse(localStorage.getItem('wl-profile') || '{}');
+  p.deck = 'lobisomem';
+  p.claimed = ['boas-vindas'];
+  localStorage.setItem('wl-profile', JSON.stringify(p));
+  localStorage.setItem('wl-orient', 'portrait');
+});
+await page.goto('http://127.0.0.1:5188/');
+await page.waitForTimeout(1000);
+await page.tap('.playbtn');
+await page.waitForTimeout(400);
+await page.tap('[data-ptab="find"]');
+await page.waitForTimeout(300);
+await page.tap('[data-opp="retsov"]');
+await page.tap('.playbtn');
+await page.waitForFunction(() => document.body.classList.contains('playing'), null, { timeout: 20000 });
+await page.setViewportSize({ width: 407, height: 904 });
+await page.waitForTimeout(4000);
+await page.tap('.iconbtn.gear');
+await page.waitForTimeout(600);
+await page.screenshot({ path: `${out}/opcoes.png` });
+console.log('erros:', errors.length ? errors : 'nenhum');
+await b.close();
