@@ -18,12 +18,16 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # o bash do GitHub com -o pipefail: a saída vai para a tela e para um arquivo
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24 # o Capacitor 9 exige 24 ou mais nova
           cache: npm
 
       - uses: actions/setup-java@v6
@@ -34,15 +38,17 @@ jobs:
 
       - name: Compila o jogo
         run: |
-          npm ci --ignore-scripts
-          npm run build
-          npx cap sync android
+          {
+            npm ci --ignore-scripts
+            npm run build
+            npx cap sync android
+          } 2>&1 | tee "$RUNNER_TEMP/saida.log"
 
       - name: Testes das regras
         run: |
           for t in rulestest cartastest cartastest3 cartastest4 cartastest5; do
             node src/engine/$t.ts
-          done
+          done 2>&1 | tee "$RUNNER_TEMP/saida.log"
 
       - name: Nome e número do APK de teste
         run: |
@@ -61,7 +67,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
+          ./gradlew --no-daemon assembleDebug 2>&1 | tee "$RUNNER_TEMP/saida.log"
           cp app/build/outputs/apk/debug/app-debug.apk ../warlord-teste.apk
           ls -lh ../warlord-teste.apk
 
@@ -79,3 +85,10 @@ jobs:
             echo "Baixe **warlord-teste** em *Artifacts* (no fim desta página), abra o .zip e toque no APK."
             echo "Ele instala como **Warlord Teste**, ao lado do jogo que você já tem."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # O fim da saída vira uma anotação: dá para ler o erro na página da execução, sem abrir o log.
+      - name: Mostra o erro
+        if: failure()
+        run: |
+          msg=$(tail -n 40 "$RUNNER_TEMP/saida.log" 2>/dev/null | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=Fim da saída::$msg"
