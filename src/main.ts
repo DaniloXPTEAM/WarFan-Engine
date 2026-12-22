@@ -4,6 +4,10 @@ import { applyTextSize } from './ui/volume.ts';
 // (contra o computador, criar sala, entrar com código).
 
 import './styles.css';
+import '@fontsource/cinzel/latin-600.css';
+import '@fontsource/cinzel/latin-700.css';
+import '@fontsource/cinzel/latin-900.css';
+import './site.css';
 import { Engine, GameOver } from './engine/engine.ts';
 import { criarIA } from './engine/ai-fabrica.ts';
 import { semCanceladas } from './engine/ai-senso.ts';
@@ -12,7 +16,7 @@ import type { DeckDef } from './engine/cards.ts';
 import type { IO } from './engine/types.ts';
 import { preloadCards, portraitStyle } from './view/assets.ts';
 import { Match } from './view/match.ts';
-import { Menus } from './ui/menus.ts';
+import { Menus, telaDoEndereco } from './ui/menus.ts';
 import type { StartMode } from './ui/menus.ts';
 import { hostRoom, joinRoom, newCode } from './net/online.ts';
 import type { OnlineMode } from './net/online.ts';
@@ -361,9 +365,11 @@ window.__wl = { match, menus, start: (m) => menus.onStart?.(m) };
 };
 
 // Tela cheia ao primeiro toque (navegador do celular; no aplicativo já é tela cheia).
+// Clique de mouse não conta: no computador o site fica na janela.
 document.addEventListener(
   'pointerdown',
-  () => {
+  (e) => {
+    if (e.pointerType === 'mouse') return;
     const d = document.documentElement;
     if (!document.fullscreenElement && d.requestFullscreen && !(window as unknown as { Capacitor?: unknown }).Capacitor) d.requestFullscreen().catch(() => {});
     const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
@@ -373,6 +379,7 @@ document.addEventListener(
 );
 
 applyTextSize();
-menus.show('home');
+// um link como …/#/regras abre direto naquela página
+menus.show(telaDoEndereco());
 menus.askNameIfNew();
 playMusic('menu');

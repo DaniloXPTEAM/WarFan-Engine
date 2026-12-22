@@ -2296,11 +2296,11 @@ button:disabled.btn-blue {
   }
 }
 
-/* Aviso para virar o celular. */
+/* Aviso para virar o celular (só em tela de toque: numa janela estreita de computador o jogo abre). */
 #rotate {
   display: none;
 }
-@media (orientation: portrait) {
+@media (orientation: portrait) and (pointer: coarse) {
   #rotate {
     position: fixed;
     inset: 0;

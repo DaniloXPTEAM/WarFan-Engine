@@ -1,7 +1,6 @@
-// Telas fora da partida, no desenho do Arena (celular deitado):
-// barra de cima com 7 abas e moedas, página inicial, painel Jogar pela direita,
-// perfil, decks, coleção, boosters (demonstração), loja, maestria, conquistas,
-// mensagens e o livro com as regras.
+// Telas fora da partida, no formato de site: barra de navegação, uma página por assunto
+// (início, decks, cartas, pacotes, eventos, taverna, regras, lore e conta), painel Jogar
+// pela direita, mensagens e o livro com as regras. As páginas só de leitura estão em site.ts.
 
 import { openCardZoom } from '../view/zoom.ts';
 import type { Faction } from '../engine/cards.ts';
@@ -14,6 +13,9 @@ import { PROVEDORES, testLLMConnection } from '../engine/llm/index.ts';
 import { bindVolume, volumeHtml } from './volume.ts';
 import { SO_NO_SITE, smallScreen } from '../net/online.ts';
 import type { OnlineMode } from '../net/online.ts';
+import { icone } from './icones.ts';
+import { RODAPE, arte, barra, bloco, esc, filtroDaLore, ligarCartas, ligarRegras, pagina, paginaCartas, paginaEventos, paginaLore, paginaRegras, paginaTaverna, secao, subAbas } from './site.ts';
+import type { FiltroCartas } from './site.ts';
 
 /** Nomes dos traços em português (o que não estiver aqui aparece como está na carta). */
 
@@ -137,7 +139,6 @@ export interface Profile {
 
 const SLEEVE_PRICE = 400;
 const KEY = 'wl-profile';
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 export function loadProfile(): Profile {
   const base: Profile = { name: 'Jogador', deck: 'anoes', wins: 0, losses: 0, games: 0, xp: 0, gold: 1250, gems: 400, recent: ['anoes', 'nothrog'], packs: 3, opened: 0, claimed: [], llmProvider: 'nvidia', llmKeys: {}, llmModels: {} };
@@ -195,15 +196,19 @@ loadMyDecks();
 export const level = (xp: number) => 1 + Math.floor(xp / 400);
 const xpIn = (xp: number) => xp % 400;
 
-const TABS: [string, string, string][] = [
-  ['home', 'Início', 'aba-inicio'],
-  ['profile', 'Perfil', 'aba-perfil'],
-  ['decks', 'Decks', 'aba-decks'],
-  ['packs', 'Boosters', 'aba-boosters'],
-  ['store', 'Loja', 'aba-loja'],
-  ['mastery', 'Maestria', 'aba-maestria'],
-  ['achievements', 'Conquistas', 'aba-conquistas'],
-];
+/** Endereço de cada tela (…/#/cartas, …/#/lore): o Voltar do navegador funciona e dá para guardar o link. */
+const ROTAS: Record<string, string> = {
+  home: '', decks: 'decks', collection: 'cartas', packs: 'pacotes', store: 'loja', events: 'eventos',
+  inn: 'taverna', rules: 'regras', lore: 'lore', profile: 'conta', mastery: 'maestria', achievements: 'conquistas',
+};
+export function telaDoEndereco(): string {
+  const r = location.hash.replace(/^#\/?/, '');
+  return Object.keys(ROTAS).find((k) => ROTAS[k] === r) ?? 'home';
+}
+const SUB_PACOTES: [string, string][] = [['packs', 'Abrir pacotes'], ['store', 'Loja']];
+const SUB_CONTA: [string, string][] = [['profile', 'Perfil'], ['mastery', 'Maestria'], ['achievements', 'Conquistas']];
+/** Texto do botão grande. */
+const rotuloJogar = (detalhe: string) => `<span class="pbt">${icone('jogar')} Jogar</span><small>${esc(detalhe)}</small>`;
 
 interface Quest {
   key: string;
@@ -211,20 +216,19 @@ interface Quest {
   goal: number;
   value: (p: Profile) => number;
   reward: number;
-  img: string;
 }
 const QUESTS: Quest[] = [
-  { key: 'q1', text: 'Jogue 3 partidas', goal: 3, value: (p) => p.games, reward: 500, img: 'missao-500a' },
-  { key: 'q2', text: 'Vença 2 partidas', goal: 2, value: (p) => p.wins, reward: 750, img: 'missao-750' },
-  { key: 'q3', text: 'Abra 1 booster', goal: 1, value: (p) => p.opened, reward: 100, img: 'missao-100' },
+  { key: 'q1', text: 'Jogue 3 partidas', goal: 3, value: (p) => p.games, reward: 500 },
+  { key: 'q2', text: 'Vença 2 partidas', goal: 2, value: (p) => p.wins, reward: 750 },
+  { key: 'q3', text: 'Abra 1 booster', goal: 1, value: (p) => p.opened, reward: 100 },
 ];
 
-const ACHIEVEMENTS: { key: string; name: string; text: string; goal: number; value: (p: Profile) => number }[] = [
-  { key: 'a1', name: 'Primeiro sangue', text: 'Vença sua primeira partida.', goal: 1, value: (p) => p.wins },
-  { key: 'a2', name: 'Veterano', text: 'Jogue 10 partidas.', goal: 10, value: (p) => p.games },
-  { key: 'a3', name: 'Senhor da guerra', text: 'Vença 10 partidas.', goal: 10, value: (p) => p.wins },
-  { key: 'a4', name: 'Colecionador', text: 'Abra 5 boosters.', goal: 5, value: (p) => p.opened },
-  { key: 'a5', name: 'Mestre das forjas', text: 'Chegue ao nível 5 de maestria.', goal: 5, value: (p) => level(p.xp) },
+const ACHIEVEMENTS: { key: string; cat: 'partidas' | 'colecao'; name: string; text: string; goal: number; value: (p: Profile) => number }[] = [
+  { key: 'a1', cat: 'partidas', name: 'Primeiro sangue', text: 'Vença sua primeira partida.', goal: 1, value: (p) => p.wins },
+  { key: 'a2', cat: 'partidas', name: 'Veterano', text: 'Jogue 10 partidas.', goal: 10, value: (p) => p.games },
+  { key: 'a3', cat: 'partidas', name: 'Senhor da guerra', text: 'Vença 10 partidas.', goal: 10, value: (p) => p.wins },
+  { key: 'a4', cat: 'colecao', name: 'Colecionador', text: 'Abra 5 boosters.', goal: 5, value: (p) => p.opened },
+  { key: 'a5', cat: 'partidas', name: 'Mestre das forjas', text: 'Chegue ao nível 5 de maestria.', goal: 5, value: (p) => level(p.xp) },
 ];
 
 export class Menus {
@@ -234,16 +238,26 @@ export class Menus {
   onStart: ((m: StartMode) => void) | null = null;
   private slide = 0;
   private slideTimer = 0;
+  private filtro: FiltroCartas = {};
+  private achCat: 'todas' | 'partidas' | 'colecao' = 'todas';
 
   constructor(root: HTMLElement) {
     this.root = root;
     this.p = loadProfile();
     setSleeve(this.p.sleeve ?? null);
     document.addEventListener('wl-rules', () => this.openBook());
+    window.addEventListener('popstate', () => {
+      if (this.root.classList.contains('on')) this.show(telaDoEndereco(), false);
+    });
   }
 
   /** Fecha a janela de cima (modal, depois gaveta). Devolve se fechou alguma. */
   closeTop(): boolean {
+    const video = this.root.querySelector<HTMLElement>('.howto .howclose');
+    if (video) {
+      video.click();
+      return true;
+    }
     const zoomed = this.root.querySelector<HTMLElement>('.cardzoom');
     if (zoomed) {
       zoomed.remove();
@@ -255,6 +269,10 @@ export class Menus {
       const btn = el.querySelector<HTMLElement>(k === 'modal' ? '.mclose' : '.dx');
       if (btn) btn.click();
       else el.classList.remove('on');
+      return true;
+    }
+    if (this.tab !== 'home' && this.root.classList.contains('on')) {
+      this.show('home');
       return true;
     }
     return false;
@@ -285,14 +303,19 @@ export class Menus {
     saveProfile(this.p);
   }
 
-  show(tab = this.tab): void {
+  show(tab = this.tab, guardar = true): void {
+    // redesenhar a mesma tela (resgatar, comprar, trocar deck) não volta a rolagem para o alto
+    const rolagem = tab === this.tab ? (this.root.querySelector('.screen')?.scrollTop ?? 0) : 0;
     this.tab = tab;
+    const endereco = `#/${ROTAS[tab] ?? ''}`;
+    if (guardar && location.hash !== endereco && !(tab === 'home' && !location.hash)) history.pushState(null, '', endereco);
     this.root.classList.add('on');
     clearInterval(this.slideTimer);
-    this.root.innerHTML = this.topbar() + `<div class="screen ${tab}">${this.screen(tab)}</div><div class="drawer" data-k="drawer"></div><div class="modal" data-k="modal"></div>`;
+    this.root.innerHTML = `${this.topbar()}<div class="screen s-${tab}">${this.screen(tab)}</div><div class="drawer" data-k="drawer"></div><div class="modal" data-k="modal"></div><button class="playbtn btn-orange playfloat" data-go="play">${rotuloJogar(deckByKey(this.p.deck).name)}</button>`;
     this.bindTop();
     this.bindScreen(tab);
     this.watchBack();
+    this.root.querySelector('.screen')!.scrollTop = rolagem;
   }
 
   hide(): void {
@@ -309,24 +332,15 @@ export class Menus {
 
   private topbar(): string {
     const p = this.p;
-    const unread = QUESTS.filter((q) => q.value(p) >= q.goal && !p.claimed.includes(q.key)).length + (p.claimed.includes('boas-vindas') ? 0 : 1);
-    return `<header class="topbar">
-      <nav class="tabs">${TABS.map(([k, n, ic]) => `<button data-tab="${k}" class="${k === this.tab ? 'on' : ''}" aria-label="${n}"><img src="${ic === 'aba-inicio' ? 'marca/wd.svg' : `demo-arena/${ic}.png`}" alt=""><span>${n}</span></button>`).join('')}</nav>
-      <div class="wallet">
-        <img class="lotus" src="marca/wd.svg" alt="Warlord Fan">
-        <span class="cur"><img src="marca/moeda.svg" alt="Moedas">${p.gold.toLocaleString('pt-BR')}</span>
-        <span class="cur"><img src="marca/gema.svg" alt="Cristais">${p.gems.toLocaleString('pt-BR')}</span>
-        <button class="ticon mail" data-top="mail" aria-label="Mensagens"><img src="demo-arena/caixa.png" alt="">${unread ? `<i>${unread}</i>` : ''}</button>
-        <button class="ticon" data-top="book" aria-label="Como jogar"><img src="demo-arena/livro.png" alt=""></button>
-        <button class="ticon" data-top="gear" aria-label="Opções"><img src="demo-arena/engrenagem.png" alt=""></button>
-      </div>
-    </header>`;
+    const avisos = QUESTS.filter((q) => q.value(p) >= q.goal && !p.claimed.includes(q.key)).length + (p.claimed.includes('boas-vindas') ? 0 : 1);
+    return barra({ aba: this.tab, ouro: p.gold, gemas: p.gems, avisos, avatar: portraitStyle(deckByKey(p.deck).warlord) });
   }
 
   private bindTop(): void {
     this.root.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) =>
       b.addEventListener('click', () => {
         sfx.click();
+        if (b.dataset.tab === 'collection') this.filtro = {};
         this.show(b.dataset.tab);
       }),
     );
@@ -360,7 +374,15 @@ export class Menus {
       case 'achievements':
         return this.achievements();
       case 'collection':
-        return this.collection();
+        return paginaCartas(this.p.foils ?? [], this.filtro);
+      case 'events':
+        return paginaEventos(deckByKey(this.p.deck).name);
+      case 'inn':
+        return paginaTaverna();
+      case 'rules':
+        return paginaRegras(RULES_HTML);
+      case 'lore':
+        return paginaLore();
       default:
         return '';
     }
@@ -384,101 +406,111 @@ export class Menus {
       { art: 'novidade4p', title: 'Vem aí: 4 jogadores', text: 'Partidas de 4: em duplas (2 contra 2) ou todos contra todos. Novidades chegando em breve.', go: 'play:friend' },
     ];
     const lv = level(p.xp);
-    return `
-      <div class="homebg" style="background-image:url(mesa/fundo.webp)"></div>
-      <section class="carousel">
-        ${slides.map((s, i) => `<div class="slide ${i === this.slide ? 'on' : ''}" data-go="${s.go}"><div class="sart" style="background-image:url(carrossel/${s.art}.webp)"></div><div class="stext"><h2>${s.title}</h2><p>${s.text}</p><span class="scta">${s.go === 'book' ? 'Abrir o livro' : s.go === 'howto' ? 'Assistir aos vídeos' : s.go.startsWith('card:') ? 'Ver a carta' : s.go.startsWith('play') ? 'Jogar com amigos' : 'Ver o deck'} ›</span></div></div>`).join('')}
-        <button class="arrow l" data-sl="-1" aria-label="Anterior">‹</button><button class="arrow r" data-sl="1" aria-label="Próximo">›</button>
-        <div class="dots">${slides.map((_, i) => `<i class="${i === this.slide ? 'on' : ''}"></i>`).join('')}</div>
+    const botaoSlide = (go: string) => (go === 'book' ? 'Abrir o livro' : go === 'howto' ? 'Assistir aos vídeos' : go.startsWith('card:') ? 'Ver a carta' : go.startsWith('play') ? 'Jogar com amigos' : 'Ver o deck');
+    const atalhos = `<div class="tiles">
+      ${bloco({ ic: 'jogar', titulo: 'Contra o computador', texto: 'Quatro dificuldades, com qualquer deck', attr: 'data-go="play:ai"' })}
+      ${bloco({ ic: 'amigos', titulo: 'Com um amigo', texto: 'Sala com código de 5 letras', attr: 'data-go="play:friend"' })}
+      ${bloco({ ic: 'decks', titulo: 'Montar decks', texto: `${DECKS.filter((d) => !isCustomDeck(d.key)).length} decks prontos, e os que você criar`, attr: 'data-tab="decks"' })}
+      ${bloco({ ic: 'cartas', titulo: 'Cartas', texto: `As ${Object.values(CARDS).filter((c) => !c.token).length} cartas do jogo, com filtros`, attr: 'data-go="collection"' })}
+      ${bloco({ ic: 'eventos', titulo: 'Eventos e ligas', texto: 'Ranked, treino guiado e ranking', attr: 'data-tab="events"' })}
+      ${bloco({ ic: 'pacotes', titulo: 'Pacotes', texto: 'Abra boosters das facções', attr: 'data-tab="packs"' })}
+      ${bloco({ ic: 'regras', titulo: 'Regras', texto: 'Busque por palavra-chave ou carta', attr: 'data-tab="rules"' })}
+      ${bloco({ ic: 'lore', titulo: 'Lore', texto: 'Facções, Warlords e as Accordlands', attr: 'data-tab="lore"' })}
+    </div>`;
+    const missoes = `<div class="quests">
+      <div class="mastery-badge" title="Maestria">${icone('maestria')}<b>${lv}</b><div class="xpbar"><i style="width:${(xpIn(p.xp) / 400) * 100}%"></i></div><small>${xpIn(p.xp)}/400 XP</small></div>
+      ${QUESTS.map((q) => {
+        const v = Math.min(q.goal, q.value(p));
+        const done = v >= q.goal;
+        const claimed = p.claimed.includes(q.key);
+        return `<button class="quest ${done ? 'done' : ''} ${claimed ? 'claimed' : ''}" data-quest="${q.key}"><div class="qring" style="--k:${v / q.goal}"><img src="marca/moeda.svg" alt=""><b class="qval">${q.reward}</b></div><small>${q.text}</small><em>${claimed ? 'Resgatado' : `${v}/${q.goal}`}</em></button>`;
+      }).join('')}
+      <div class="quest xp"><div class="qring" style="--k:${xpIn(p.xp) / 400}">${icone('estrela')}</div><small>Vitórias dão 100 XP</small><em>Nível ${lv}</em></div>
+    </div>`;
+    const novidades = `<div class="carousel">
+      ${slides.map((s, i) => `<div class="slide ${i === this.slide ? 'on' : ''}" data-go="${s.go}"><div class="sart" style="background-image:url(carrossel/${s.art}.webp)"></div><div class="stext"><h2>${s.title}</h2><p>${s.text}</p><span class="scta">${botaoSlide(s.go)} ›</span></div></div>`).join('')}
+      <button class="arrow l" data-sl="-1" aria-label="Anterior">‹</button><button class="arrow r" data-sl="1" aria-label="Próximo">›</button>
+      <div class="dots">${slides.map((_, i) => `<i class="${i === this.slide ? 'on' : ''}"></i>`).join('')}</div>
+    </div>`;
+    return `<div class="pg">
+      <section class="hero" style="${arte('hero-inicio')}">
+        <div class="hero-txt">
+          <h1>Warlord Mesa</h1>
+          <p>Um jogo de fãs, de graça, de Warlord: Saga of the Storm. Monte o seu exército e lute numa mesa em 3D.</p>
+          <div class="hero-cta">
+            <button class="btn-blue" data-go="play:friend">Jogar com amigo</button>
+            <button class="btn-gray" data-go="collection">Ver as cartas</button>
+            <button class="btn-gray" data-go="howto">▶ Como jogar</button>
+          </div>
+        </div>
       </section>
-      <section class="bands">
-        <button class="band" data-go="play:ai"><div class="bart" style="${portraitStyle('149')}"></div><b>Contra o computador</b><small>Treine com qualquer deck</small></button>
-        <button class="band" data-go="play:friend"><div class="bart" style="${portraitStyle('141')}"></div><b>Jogar com amigo</b><small>Sala com código de 5 letras</small></button>
-        <button class="band" data-go="play:events"><div class="bart" style="${portraitStyle('186')}"></div><b>Eventos</b><small>Ranked, treino guiado e mais</small></button>
-        <button class="band" data-go="collection"><div class="bart" style="${portraitStyle('045')}"></div><b>Coleção</b><small>As ${Object.values(CARDS).filter((c) => !c.token).length} cartas do jogo</small></button>
-      </section>
-      <section class="quests">
-        <div class="mastery-badge" title="Maestria"><img src="demo-arena/maestria-selo.png" alt=""><b>${lv}</b><div class="xpbar"><i style="width:${(xpIn(p.xp) / 400) * 100}%"></i></div><small>${xpIn(p.xp)}/400 XP</small></div>
-        ${QUESTS.map((q) => {
-          const v = Math.min(q.goal, q.value(p));
-          const done = v >= q.goal;
-          const claimed = p.claimed.includes(q.key);
-          return `<button class="quest ${done ? 'done' : ''} ${claimed ? 'claimed' : ''}" data-quest="${q.key}"><div class="qring" style="--k:${v / q.goal}"><img src="marca/moeda.svg" alt=""><b class="qval">${q.reward}</b></div><small>${q.text}</small><em>${claimed ? 'Resgatado' : `${v}/${q.goal}`}</em></button>`;
-        }).join('')}
-        <div class="quest xp"><div class="qring" style="--k:${xpIn(p.xp) / 400}"><img src="demo-arena/missao-xp.png" alt=""></div><small>Vitórias dão 100 XP</small><em>Nível ${lv}</em></div>
-      </section>
-      <button class="friends"><img src="demo-arena/amigos.png" alt=""><span>0/0</span></button>
-      <button class="howbtn" data-go="howto"><span aria-hidden="true">▶</span><b>Conheça como jogar</b><small>Vídeos rápidos por tema</small></button>
-      <button class="playbtn btn-orange" data-go="play"><span class="pbx" aria-hidden="true">⚔</span>Jogar<small>${esc(deckByKey(p.deck).name)}</small></button>`;
+      <div class="pg-body">${secao('Comece por aqui', atalhos)}${secao('Missões e maestria', missoes)}${secao('Novidades', novidades)}</div>
+      ${RODAPE}
+    </div>`;
+  }
+
+  private paginaConta(aba: string, frase: string, corpo: string): string {
+    return pagina({ arte: `${arte('hero-inicio')};background-position:50% 30%`, titulo: esc(this.p.name), frase, sub: subAbas(SUB_CONTA, aba) }, corpo);
   }
 
   private profile(): string {
     const p = this.p;
     const d = deckByKey(p.deck);
     const rate = p.games ? Math.round((p.wins / p.games) * 100) : 0;
-    return `<div class="prof-left">
-        <h1>${esc(p.name)}</h1>
-        <button class="btn-gray small" data-act="rename">Trocar nome</button>
-        <button class="btn-red small" data-act="logout">Sair / trocar de perfil</button>
-        <div class="ranks">
-          <div class="rank"><img src="demo-arena/maestria-selo.png" alt=""><b>Nível ${level(p.xp)}</b><small>Maestria</small></div>
-          <div class="rank"><b>${p.wins}</b><small>Vitórias</small></div>
-          <div class="rank"><b>${p.losses}</b><small>Derrotas</small></div>
-          <div class="rank"><b>${rate}%</b><small>Aproveitamento</small></div>
+    const total = Object.values(CARDS).filter((c) => !c.token).length;
+    return this.paginaConta(
+      'profile',
+      `Nível ${level(p.xp)} · deck em uso: ${esc(d.name)}`,
+      `<div class="prof">
+        <div class="prof-left">
+          <div class="prof-actions"><button class="btn-gray small" data-act="rename">Trocar nome</button><button class="btn-red small" data-act="logout">Sair / trocar de perfil</button></div>
+          <div class="ranks">
+            <div class="rank">${icone('maestria')}<b>Nível ${level(p.xp)}</b><small>Maestria</small></div>
+            <div class="rank"><b>${p.wins}</b><small>Vitórias</small></div>
+            <div class="rank"><b>${p.losses}</b><small>Derrotas</small></div>
+            <div class="rank"><b>${rate}%</b><small>Aproveitamento</small></div>
+          </div>
+          <div class="coll-line"><b>Coleção</b><span>${total} de ${total} cartas</span><div class="xpbar"><i style="width:100%"></i></div></div>
+          <h3>Avatar e deck em uso</h3>
+          <div class="avatars">${DECKS.map((x) => `<button class="avatar ${x.key === p.deck ? 'on' : ''}" data-deck="${x.key}" style="${portraitStyle(x.warlord)}"><span>${esc(CARDS[x.warlord].name)}</span></button>`).join('')}</div>
         </div>
-        <div class="coll-line"><b>Coleção</b><span>${Object.keys(CARDS).length} de ${Object.keys(CARDS).length} cartas</span><div class="xpbar"><i style="width:100%"></i></div></div>
-        <h3>Avatar</h3>
-        <div class="avatars">${DECKS.map((x) => `<button class="avatar ${x.key === p.deck ? 'on' : ''}" data-deck="${x.key}" style="${portraitStyle(x.warlord)}"><span>${esc(CARDS[x.warlord].name)}</span></button>`).join('')}</div>
-      </div>
-      <div class="prof-art" style="${portraitBig(d.warlord)}">
-        <div class="lore"><h2>${esc(CARDS[d.warlord].name)}</h2><p>${esc(CARDS[d.warlord].typeline)}</p><p>${esc(CARDS[d.warlord].text)}</p></div>
-      </div>`;
+        <aside class="prof-card"><button data-zoom="${d.warlord}" data-zid="${d.warlord}" aria-label="${esc(CARDS[d.warlord].name)}"><img src="${cardImage(d.warlord)}" alt=""></button></aside>
+      </div>`,
+    );
   }
 
   private decks(): string {
-    return `<div class="decks-head"><h2>Meus decks</h2><span>${DECKS.length} decks · ${DECKS.filter((d) => !isCustomDeck(d.key)).length} prontos${DECKS.some((d) => isCustomDeck(d.key)) ? ` · ${DECKS.filter((d) => isCustomDeck(d.key)).length} montado(s) por você` : ''}</span></div>
-      <div class="deckgrid">
-        ${DECKS.map((d) => `<button class="deckbox ${d.key === this.p.deck ? 'on' : ''}" data-deckview="${d.key}"><div class="dart" style="${portraitStyle(d.warlord)}"></div><b>${esc(d.name)}</b><small>${esc(d.subtitle)}</small></button>`).join('')}
-        <button class="deckbox add" data-build="new"><b>+</b><small>Novo deck</small></button>
-      </div>
-      <button class="btn-gray corner-l" data-go="collection">Coleção</button>
-      <button class="btn-blue corner-r" data-deckview="${this.p.deck}">Ver deck</button>`;
-  }
-
-  private collection(): string {
-    return `<div class="coll-head"><h2>Coleção</h2>
-        <div class="filters">${[
-          ['all', 'Todas'],
-          ['character', 'Personagens'],
-          ['item', 'Itens'],
-          ['action', 'Ações'],
-          ['dungeon', 'Dungeon'],
-          ['warlord', 'Warlords'],
-        ]
-          .map(([k, n], i) => `<button data-filter="${k}" class="${i === 0 ? 'on' : ''}">${n}</button>`)
-          .join('')}</div></div>
-      <div class="cardgrid">${Object.values(CARDS)
-        .filter((c) => !c.token)
-        .sort((a, b) => a.type.localeCompare(b.type) || a.level - b.level || a.name.localeCompare(b.name))
-        .map((c) => `<button class="gcard" data-type="${c.type}" data-wl="${c.warlord ? 1 : 0}" data-zoom="${c.id}" data-zid="${c.id}">${imgFolio(c.id, (this.p.foils ?? []).includes(c.id)).replace('<img ', '<img loading="lazy" ')}</button>`)
-        .join('')}</div>`;
+    const meus = DECKS.filter((d) => isCustomDeck(d.key));
+    const prontos = DECKS.filter((d) => !isCustomDeck(d.key));
+    const caixa = (d: DeckDef) => `<button class="deckbox ${d.key === this.p.deck ? 'on' : ''}" data-deckview="${d.key}"><div class="dart" style="${portraitStyle(d.warlord)}"></div><b>${esc(d.name)}</b><small>${esc(d.subtitle)}</small></button>`;
+    return pagina(
+      { arte: arte('topo-decks'), titulo: 'Decks', frase: 'Toque num deck para ver as cartas, usar ou editar.' },
+      `<div class="pg-tools"><button class="btn-gray" data-go="collection">Ver as cartas</button><button class="btn-blue" data-deckview="${this.p.deck}">Ver deck em uso</button></div>` +
+        secao('Meus decks', `<div class="deckgrid"><button class="deckbox add" data-build="new"><b>+</b><small>Novo deck</small></button>${meus.map(caixa).join('')}</div>`) +
+        secao(`Decks prontos (${prontos.length})`, `<div class="deckgrid">${prontos.map(caixa).join('')}</div>`),
+    );
   }
 
   private packs(): string {
     const inv = this.p.packInv ?? {};
-    return `<div class="pkhead">Você tem <b>${this.p.packs}</b> pacote(s) grátis, que valem para qualquer facção. Pacote comprado: ${PRECO_PACOTE.toLocaleString('pt-BR')} de ouro.</div>
+    return pagina(
+      { arte: arte('topo-pacotes'), titulo: 'Pacotes', frase: '8 cartas de uma facção por pacote. O ouro é só do jogo: nada é pago de verdade.', sub: subAbas(SUB_PACOTES, 'packs') },
+      `<div class="pkhead">Você tem <b>${this.p.packs}</b> pacote(s) grátis, que valem para qualquer facção. Pacote comprado: ${PRECO_PACOTE.toLocaleString('pt-BR')} de ouro.</div>
       <div class="pkshelf">${FACOES.map((f) => {
         const n = inv[f.k] ?? 0;
         const pode = n > 0 || this.p.packs > 0;
         return `<div class="pkitem"><div data-pack="${f.k}">${pacoteHtml(f)}</div><span class="own">${n} comprado(s)</span><button class="btn-orange small" data-pack="${f.k}" ${pode ? '' : 'disabled'}>Abrir</button><button class="btn-blue small" data-buy="pack:${f.k}"><img src="marca/moeda.svg" alt="" style="height:1.1em">${PRECO_PACOTE.toLocaleString('pt-BR')}</button></div>`;
-      }).join('')}</div>`;
+      }).join('')}</div>`,
+    );
   }
 
   private store(): string {
     const p = this.p;
     const owned = new Set(p.sleeves ?? []);
     const warlords = [...new Set(DECKS.map((d) => d.warlord))];
-    return `<div class="storebox">
+    return pagina(
+      { arte: arte('topo-pacotes'), titulo: 'Loja', frase: 'Pacotes por ouro e capas de carta por cristais.', sub: subAbas(SUB_PACOTES, 'store') },
+      `<div class="storebox">
       <h3>Pacotes de facção <small>(ouro)</small></h3>
       <div class="shelf2">${FACOES.map((f) => `<div class="offer2"><div class="mini">${pacoteHtml(f)}</div><b>${f.nome}</b><button class="btn-blue small" data-buy="pack:${f.k}"><img src="marca/moeda.svg" alt="">${PRECO_PACOTE.toLocaleString('pt-BR')}</button></div>`).join('')}</div>
       <h3>Capas de carta <small>(cristais)</small></h3>
@@ -491,25 +523,36 @@ export class Menus {
         .join('')}</div>
       ${p.sleeve ? '<button class="btn-gray small" data-sleeve="none">Voltar à capa padrão</button>' : ''}
       <p class="demo-note">Ouro e cristais são só do jogo: nada aqui é pago de verdade.</p>
-    </div>`;
+    </div>`,
+    );
   }
 
   private mastery(): string {
     const lv = level(this.p.xp);
-    const rewards = ['moeda', 'caixa', 'gema', 'moeda', 'livro', 'gema', 'moeda', 'caixa', 'gema', 'maestria-selo'];
-    return `<div class="track-head"><img src="demo-arena/maestria-selo.png" alt=""><div><h2>Maestria · nível ${lv}</h2><div class="xpbar wide"><i style="width:${(xpIn(this.p.xp) / 400) * 100}%"></i></div><small>${xpIn(this.p.xp)}/400 XP · vitória +100, derrota +25</small></div></div>
-      <div class="track">${rewards.map((r, i) => `<div class="node ${i + 1 <= lv ? 'got' : ''}"><span>${i + 1}</span><img src="${r === 'moeda' || r === 'gema' ? `marca/${r}.svg` : `demo-arena/${r}.png`}" alt=""></div>`).join('')}</div>`;
+    const rewards = ['moeda', 'caixa', 'gema', 'moeda', 'livro', 'gema', 'moeda', 'caixa', 'gema', 'selo'];
+    const premio = (r: string) => (r === 'moeda' || r === 'gema' ? `<img src="marca/${r}.svg" alt="">` : icone(r === 'caixa' ? 'pacotes' : r === 'livro' ? 'grimorio' : 'maestria'));
+    return this.paginaConta(
+      'mastery',
+      `Maestria · nível ${lv}`,
+      `<div class="track-head">${icone('maestria')}<div><h2>Maestria · nível ${lv}</h2><div class="xpbar wide"><i style="width:${(xpIn(this.p.xp) / 400) * 100}%"></i></div><small>${xpIn(this.p.xp)}/400 XP · vitória +100, derrota +25</small></div></div>
+      <div class="track">${rewards.map((r, i) => `<div class="node ${i + 1 <= lv ? 'got' : ''}"><span>${i + 1}</span>${premio(r)}</div>`).join('')}</div>`,
+    );
   }
 
   private achievements(): string {
     const p = this.p;
-    return `<div class="ach-cats"><button class="on">Todas</button><button>Partidas</button><button>Coleção</button></div>
-      <div class="ach-list">${ACHIEVEMENTS.map((a) => {
+    const cats: [Menus['achCat'], string][] = [['todas', 'Todas'], ['partidas', 'Partidas'], ['colecao', 'Coleção']];
+    return this.paginaConta(
+      'achievements',
+      'Cada conquista resgatada dá 100 cristais.',
+      `<div class="ach-cats">${cats.map(([k, n]) => `<button data-achcat="${k}" class="${this.achCat === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div class="ach-list">${ACHIEVEMENTS.filter((a) => this.achCat === 'todas' || a.cat === this.achCat).map((a) => {
         const v = Math.min(a.goal, a.value(p));
         const done = v >= a.goal;
         const claimed = p.claimed.includes(a.key);
         return `<div class="ach ${done ? 'done' : ''}"><b>${a.name}</b><small>${a.text}</small><div class="xpbar"><i style="width:${(v / a.goal) * 100}%"></i></div><em>${v}/${a.goal}</em>${done && !claimed ? `<button class="btn-orange small" data-claim="${a.key}">Resgatar</button>` : claimed ? '<em class="ok">Resgatado</em>' : ''}</div>`;
-      }).join('')}</div>`;
+      }).join('')}</div>`,
+    );
   }
 
   /** Vídeos de "como jogar", separados por tema. `file` vazio = ainda não gravado. */
@@ -556,9 +599,14 @@ export class Menus {
         else if (g === 'play:ai') this.openPlay('find', 'ai', true);
         else if (g === 'play:friend') this.openPlay('find', 'friend', true);
         else if (g === 'play:events') this.openPlay('events', 'ai', true);
+        else if (g === 'play:find') this.openPlay('find', 'ai');
+        else if (g === 'home') this.show('home');
         else if (g === 'book') this.openBook();
         else if (g === 'howto') this.openHowTo();
-        else if (g === 'collection') this.show('collection');
+        else if (g === 'collection') {
+          this.filtro = {};
+          this.show('collection');
+        }
         else if (g.startsWith('deck:')) this.openDeck(g.slice(5));
         else if (g.startsWith('card:')) this.zoom(g.slice(5));
       }),
@@ -605,11 +653,24 @@ export class Menus {
       r.dataset.holdzoom = '1';
       bindHoldZoom(r, (id) => this.zoom(id));
     }
-    r.querySelectorAll<HTMLElement>('[data-filter]').forEach((b) =>
+    if (tab === 'collection') ligarCartas(r, this.filtro);
+    if (tab === 'rules') ligarRegras(r, (id) => this.zoom(id));
+    r.querySelectorAll<HTMLElement>('[data-ev]').forEach((b) => b.addEventListener('click', () => this.evento(b.dataset.ev!)));
+    r.querySelectorAll<HTMLElement>('[data-lore]').forEach((b) =>
       b.addEventListener('click', () => {
-        r.querySelectorAll('[data-filter]').forEach((x) => x.classList.toggle('on', x === b));
-        const f = b.dataset.filter;
-        r.querySelectorAll<HTMLElement>('.gcard').forEach((c) => (c.style.display = f === 'all' || (f === 'warlord' ? c.dataset.wl === '1' : c.dataset.type === f) ? '' : 'none'));
+        sfx.click();
+        const alvo = b.dataset.lore!;
+        if (alvo === 'faccoes') r.querySelector('.sec-facs')!.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        else {
+          this.filtro = filtroDaLore(alvo);
+          this.show('collection');
+        }
+      }),
+    );
+    r.querySelectorAll<HTMLElement>('[data-achcat]').forEach((b) =>
+      b.addEventListener('click', () => {
+        this.achCat = b.dataset.achcat as Menus['achCat'];
+        this.show();
       }),
     );
     r.querySelectorAll<HTMLElement>('[data-act]').forEach((b) =>
@@ -1206,6 +1267,7 @@ export class Menus {
     d.innerHTML = `<div class="dhead"><h3>Mensagens</h3><button class="dx">✕</button></div>
       <button class="mailitem ${welcome ? 'new' : ''}" data-m="w"><b>Boas-vindas à mesa</b><small>Um presente para começar</small></button>
       <button class="mailitem" data-m="r"><b>Como jogar com o primo</b><small>Sala com código</small></button>`;
+    d.classList.remove('play');
     d.classList.add('on');
     d.querySelector('.dx')!.addEventListener('click', () => d.classList.remove('on'));
     d.querySelector('[data-m="w"]')!.addEventListener('click', () => {
@@ -1223,7 +1285,7 @@ export class Menus {
     d.querySelector('[data-m="r"]')!.addEventListener('click', () => {
       d.classList.remove('on');
       this.modal(
-        '<h3>Jogar com o primo</h3><p>1. Os dois celulares precisam de internet.<br>2. Um toca em <b>Jogar → Buscar partida → Criar sala</b> e lê o código de 5 letras.<br>3. O outro toca em <b>Entrar com código</b> e digita o código.<br>A partida começa sozinha quando os dois estão na sala.</p>',
+        '<h3>Jogar com o primo</h3><p>1. Os dois celulares precisam de internet.<br>2. Um toca em <b>Jogar → Com amigo → Criar sala</b> e lê o código de 5 letras.<br>3. O outro toca em <b>Entrar com código</b> e digita o código.<br>A partida começa sozinha quando os dois estão na sala.</p>',
       );
     });
   }
@@ -1279,7 +1341,7 @@ export class Menus {
                      .map(([k, n]) => `<button data-lv="${k}" class="${level === k ? 'on' : ''}">${n}</button>`)
                      .join('')}</div>
                    <h4>Deck do computador: <b>${opp === 'random' ? 'Aleatório (o melhor para o nível)' : esc(deckByKey(opp).name)}</b></h4>
-                   <div class="pdecks opps"><button class="pdeck ${opp === 'random' ? 'on' : ''}" data-opp="random"><div class="dart" style="display:flex;align-items:center;justify-content:center;font-size:34px">🎲</div><b>Aleatório</b></button>${DECKS.map((x) => `<button class="pdeck ${x.key === opp ? 'on' : ''}" data-opp="${x.key}"><div class="dart" style="${portraitStyle(x.warlord)}"></div><b>${esc(x.name)}</b></button>`).join('')}</div>`
+                   <div class="pdecks opps"><button class="pdeck ${opp === 'random' ? 'on' : ''}" data-opp="random"><div class="dart sorteio">${icone('dado')}</div><b>Aleatório</b></button>${DECKS.map((x) => `<button class="pdeck ${x.key === opp ? 'on' : ''}" data-opp="${x.key}"><div class="dart" style="${portraitStyle(x.warlord)}"></div><b>${esc(x.name)}</b></button>`).join('')}</div>`
                 : `<h4>Formato</h4><div class="seg">${(
                     [
                       ['x2', 'X2'],
@@ -1310,7 +1372,7 @@ export class Menus {
       d.querySelector('.dx')!.addEventListener('click', () => {
         d.classList.remove('on', 'play');
         const big = this.root.querySelector<HTMLElement>('.playbtn');
-        if (big) big.innerHTML = `Jogar<small>${esc(deckByKey(this.p.deck).name)}</small>`;
+        if (big) big.innerHTML = rotuloJogar(deckByKey(this.p.deck).name);
       });
       d.querySelectorAll<HTMLElement>('[data-ptab]').forEach((b) =>
         b.addEventListener('click', () => {
@@ -1356,16 +1418,7 @@ export class Menus {
       );
       d.querySelectorAll<HTMLElement>('[data-ev]').forEach((b) =>
         b.addEventListener('click', () => {
-          const ev = b.dataset.ev;
-          if (ev === 'ranked') this.go({ kind: 'ranked', deck: this.p.deck });
-          else if (ev === 'train') this.go({ kind: 'ai', deck: this.p.deck, oppDeck: this.p.deck === 'anoes' ? 'nothrog' : 'anoes', level: 'facil', training: true });
-          else if (ev === 'rank') this.openRanking();
-          else if (ev === 'mirror') this.go({ kind: 'ai', deck: this.p.deck, oppDeck: this.p.deck, level: 'normal' });
-          else {
-            tab = 'find';
-            mode = 'ai';
-            render();
-          }
+          this.evento(b.dataset.ev!);
         }),
       );
       d.querySelectorAll<HTMLElement>('[data-fm]').forEach((b) =>
@@ -1384,15 +1437,21 @@ export class Menus {
         this.go({ kind: 'join', deck: this.p.deck, code });
       });
       const big = this.root.querySelector<HTMLElement>('.playbtn');
-      if (big && tab === 'find' && mode === 'ai') {
-        big.innerHTML = 'Jogar<small>Contra o computador</small>';
-        this.playNow = () => this.go({ kind: 'ai', deck: this.p.deck, oppDeck: opp, level });
-      } else if (big) {
-        big.innerHTML = `Jogar<small>${esc(deckByKey(this.p.deck).name)}</small>`;
+      if (big) {
+        big.innerHTML = rotuloJogar(tab === 'find' && mode === 'ai' ? 'Contra o computador' : deckByKey(this.p.deck).name);
         this.playNow = () => this.go({ kind: 'ai', deck: this.p.deck, oppDeck: opp, level });
       }
     };
     render();
+  }
+
+  /** Modos dos "Sempre abertos": valem na página de Eventos e no painel Jogar. */
+  private evento(ev: string): void {
+    const deck = this.p.deck;
+    if (ev === 'ranked') this.go({ kind: 'ranked', deck });
+    else if (ev === 'train') this.go({ kind: 'ai', deck, oppDeck: deck === 'anoes' ? 'nothrog' : 'anoes', level: 'facil', training: true });
+    else if (ev === 'rank') this.openRanking();
+    else if (ev === 'mirror') this.go({ kind: 'ai', deck, oppDeck: deck, level: 'normal' });
   }
 
   private go(m: StartMode): void {
@@ -1444,7 +1503,7 @@ export class Menus {
 
 const RULES_HTML = `
 <h2>Como jogar Warlord</h2>
-<p class="src">Resumo do guia rápido e das regras completas oficiais (Kingswood Games), guardados em <i>regras/</i>.</p>
+<p class="src">Resumo do guia rápido e das regras completas oficiais (Kingswood Games).</p>
 <h3>Objetivo</h3>
 <p>Matar o <b>Warlord</b> inimigo. Se o seu Warlord morrer, você perde.</p>
 <h3>Os três tipos de carta</h3>

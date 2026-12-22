@@ -103,3 +103,8 @@ export function keywordTip(i: number): { name: string; tip: string } {
 export function keywordIndex(k: Kw): number {
   return KW.indexOf(k);
 }
+
+/** Glossário inteiro (para a página de Regras). */
+export function listaPalavrasChave(): { name: string; tip: string }[] {
+  return KW;
+}
