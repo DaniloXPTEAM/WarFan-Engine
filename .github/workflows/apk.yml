@@ -1,0 +1,81 @@
+# Gera o APK de teste a cada envio. Ele instala como "Warlord Teste", ao lado do jogo já
+# instalado (outro applicationId), para testar sem apagar nada do que está salvo.
+name: APK de teste
+
+on:
+  push:
+    branches: [main, 'arena/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Compila o jogo
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+          npx cap sync android
+
+      - name: Testes das regras
+        run: |
+          for t in rulestest cartastest cartastest3 cartastest4 cartastest5; do
+            node src/engine/$t.ts
+          done
+
+      - name: Nome e número do APK de teste
+        run: |
+          sed -i 's/applicationId "com.warlord.mesa"/applicationId "com.warlord.mesa.teste"/' android/app/build.gradle
+          sed -i "s/versionCode 1\b/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0-teste.${{ github.run_number }}\"/" android/app/build.gradle
+          sed -i 's#>Warlord Mesa<#>Warlord Teste<#g' android/app/src/main/res/values/strings.xml
+          grep -n 'applicationId\|version' android/app/build.gradle
+
+      # A mesma assinatura entre um APK de teste e o seguinte: assim o novo instala por cima.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.android/debug.keystore
+          key: assinatura-de-teste-v1
+
+      - name: Monta o APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../warlord-teste.apk
+          ls -lh ../warlord-teste.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: warlord-teste
+          path: warlord-teste.apk
+          compression-level: 0
+          retention-days: 30
+
+      - name: Como instalar
+        run: |
+          {
+            echo "### APK de teste pronto"
+            echo "Baixe **warlord-teste** em *Artifacts* (no fim desta página), abra o .zip e toque no APK."
+            echo "Ele instala como **Warlord Teste**, ao lado do jogo que você já tem."
+          } >> "$GITHUB_STEP_SUMMARY"
