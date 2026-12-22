@@ -45,8 +45,11 @@ const PASSOS: Passo[] = [
   { titulo: 'Ataque!', texto: 'Toque num personagem seu que esteja pronto (em pé), escolha “Atacar” e depois o alvo. O jogo rola um d20 e soma o ATK: se o total for igual ou maior que a CA do alvo, ele leva 1 ferimento.', alvo: (m) => minhaUnidade(m, true), feito: (ev, m) => ev.t === 'strike' && meu(m, ev.attacker) },
   { titulo: 'Gasto e atordoado', texto: 'Quem agiu fica “gasto” (deitado): não age de novo até o próximo turno. Atordoado (deitado para o outro lado) demora um turno a mais para voltar. Toque em “Entendi” para seguir.' },
   { titulo: 'Passe a vez', texto: 'Quando não quiser fazer mais nada, toque no botão laranja “Passar”. Quando os dois passam seguidos, o turno acaba.', seletor: '.bigbtn', feito: (ev) => ev.t === 'phase' && ev.phase === 'ready' && ev.turn > turno0 },
-  { titulo: 'Treino concluído', texto: 'Pronto! Continue a partida do seu jeito. Para sair, use a engrenagem e “Desistir”. Para ver o jogo explicado em vídeo, abra Eventos > Treino > Ver vídeo.' },
+  { titulo: 'Treino concluído', texto: 'Pronto! Continue a partida do seu jeito. Para sair, use a engrenagem e “Desistir”. Para ver o jogo explicado em vídeo, abra Jogar › Tutorial.' },
 ];
+
+/** Nomes dos passos, para a página Tutorial. */
+export const PASSOS_DO_TREINO = PASSOS.map((p) => p.titulo);
 
 export class Coach {
   private i = 0;

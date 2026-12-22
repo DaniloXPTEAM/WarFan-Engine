@@ -14,8 +14,9 @@ import { bindVolume, volumeHtml } from './volume.ts';
 import { SO_NO_SITE, smallScreen } from '../net/online.ts';
 import type { OnlineMode } from '../net/online.ts';
 import { icone } from './icones.ts';
-import { RODAPE, arte, barra, bloco, esc, filtroDaLore, ligarCartas, ligarRegras, pagina, paginaCartas, paginaEventos, paginaLore, paginaRegras, paginaTaverna, secao, subAbas } from './site.ts';
+import { NIVEIS_DE_BOT, RODAPE, VIDEOS, arte, barra, bloco, esc, filtroDaLore, ligarCartas, ligarRegras, pagina, paginaCartas, paginaEventos, paginaJogar, paginaLore, paginaRegras, paginaTaverna, paginaTutorial, secao, subAbas } from './site.ts';
 import type { FiltroCartas } from './site.ts';
+import { escreverLista, lerLista } from './lista.ts';
 
 /** Nomes dos traços em português (o que não estiver aqui aparece como está na carta). */
 
@@ -200,9 +201,10 @@ const xpIn = (xp: number) => xp % 400;
 const ROTAS: Record<string, string> = {
   home: '', decks: 'decks', collection: 'cartas', packs: 'pacotes', store: 'loja', events: 'eventos',
   inn: 'taverna', rules: 'regras', lore: 'lore', profile: 'conta', mastery: 'maestria', achievements: 'conquistas',
+  play: 'jogar', tutorial: 'tutorial',
 };
 export function telaDoEndereco(): string {
-  const r = location.hash.replace(/^#\/?/, '');
+  const r = location.hash.replace(/^#\/?/, '').split('/')[0];
   return Object.keys(ROTAS).find((k) => ROTAS[k] === r) ?? 'home';
 }
 const SUB_PACOTES: [string, string][] = [['packs', 'Abrir pacotes'], ['store', 'Loja']];
@@ -240,6 +242,8 @@ export class Menus {
   private slideTimer = 0;
   private filtro: FiltroCartas = {};
   private achCat: 'todas' | 'partidas' | 'colecao' = 'todas';
+  /** Formato escolhido na página Jogar. */
+  private formato: OnlineMode = 'x2';
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -303,12 +307,24 @@ export class Menus {
     saveProfile(this.p);
   }
 
+  /** Deck do computador guardado no perfil, ou aleatório. */
+  private deckDoBot(): string {
+    return this.p.oppDeck && DECKS.some((x) => x.key === this.p.oppDeck) ? this.p.oppDeck : 'random';
+  }
+
+  /** Sair de uma tela com vídeo tocando devolve o volume da música. */
+  private calarVideos(): void {
+    if ([...this.root.querySelectorAll('video')].some((v) => !v.paused)) duckMusic(1);
+  }
+
   show(tab = this.tab, guardar = true): void {
+    this.calarVideos();
     // redesenhar a mesma tela (resgatar, comprar, trocar deck) não volta a rolagem para o alto
     const rolagem = tab === this.tab ? (this.root.querySelector('.screen')?.scrollTop ?? 0) : 0;
     this.tab = tab;
-    const endereco = `#/${ROTAS[tab] ?? ''}`;
-    if (guardar && location.hash !== endereco && !(tab === 'home' && !location.hash)) history.pushState(null, '', endereco);
+    const rota = ROTAS[tab] ?? '';
+    // o que vem depois da rota (…/#/regras/8.3) é da página: não apaga
+    if (guardar && location.hash.replace(/^#\/?/, '').split('/')[0] !== rota) history.pushState(null, '', `#/${rota}`);
     this.root.classList.add('on');
     clearInterval(this.slideTimer);
     this.root.innerHTML = `${this.topbar()}<div class="screen s-${tab}">${this.screen(tab)}</div><div class="drawer" data-k="drawer"></div><div class="modal" data-k="modal"></div><button class="playbtn btn-orange playfloat" data-go="play">${rotuloJogar(deckByKey(this.p.deck).name)}</button>`;
@@ -319,6 +335,7 @@ export class Menus {
   }
 
   hide(): void {
+    this.calarVideos();
     clearInterval(this.slideTimer);
     this.root.classList.remove('on');
     this.root.innerHTML = '';
@@ -380,9 +397,19 @@ export class Menus {
       case 'inn':
         return paginaTaverna();
       case 'rules':
-        return paginaRegras(RULES_HTML);
+        return paginaRegras();
       case 'lore':
         return paginaLore();
+      case 'play':
+        return paginaJogar({
+          deck: this.p.deck,
+          opp: this.deckDoBot(),
+          nivel: this.p.aiLevel ?? 'normal',
+          formato: this.formato,
+          soSite: this.formato !== 'x2' && smallScreen() ? SO_NO_SITE : null,
+        });
+      case 'tutorial':
+        return paginaTutorial();
       default:
         return '';
     }
@@ -485,7 +512,7 @@ export class Menus {
     const caixa = (d: DeckDef) => `<button class="deckbox ${d.key === this.p.deck ? 'on' : ''}" data-deckview="${d.key}"><div class="dart" style="${portraitStyle(d.warlord)}"></div><b>${esc(d.name)}</b><small>${esc(d.subtitle)}</small></button>`;
     return pagina(
       { arte: arte('topo-decks'), titulo: 'Decks', frase: 'Toque num deck para ver as cartas, usar ou editar.' },
-      `<div class="pg-tools"><button class="btn-gray" data-go="collection">Ver as cartas</button><button class="btn-blue" data-deckview="${this.p.deck}">Ver deck em uso</button></div>` +
+      `<div class="pg-tools"><button class="btn-gray" data-go="collection">Ver as cartas</button><button class="btn-gray" data-importar>Importar lista</button><button class="btn-blue" data-deckview="${this.p.deck}">Ver deck em uso</button></div>` +
         secao('Meus decks', `<div class="deckgrid"><button class="deckbox add" data-build="new"><b>+</b><small>Novo deck</small></button>${meus.map(caixa).join('')}</div>`) +
         secao(`Decks prontos (${prontos.length})`, `<div class="deckgrid">${prontos.map(caixa).join('')}</div>`),
     );
@@ -555,12 +582,7 @@ export class Menus {
     );
   }
 
-  /** Vídeos de "como jogar", separados por tema. `file` vazio = ainda não gravado. */
   private openHowTo(): void {
-    const VIDEOS = [
-      { t: 'Básico 1', d: 'Entendendo a carta: ATK, CA, PV, nível, traços, e como mudar a cor do dado', file: 'videos/basico-1-carta.mp4' },
-      { t: 'Básico 2', d: 'Sua primeira partida: ordens, golpes e como vencer', file: 'videos/basico-2-partida.mp4' },
-    ];
     const z = document.createElement('div');
     z.className = 'zoom on howto';
     z.innerHTML = `<div class="howbox"><button class="howclose" aria-label="Fechar">✕</button><h2>Conheça como jogar</h2><div class="howlist">${VIDEOS.map((v, i) => `<button class="howitem" data-v="${i}" ${v.file ? '' : 'disabled'}><b>${v.t}</b><small>${esc(v.d)}</small>${v.file ? '' : '<em>em breve</em>'}</button>`).join('')}</div><div class="howplayer"></div></div>`;
@@ -583,6 +605,61 @@ export class Menus {
     this.root.appendChild(z);
   }
 
+  private bindJogar(): void {
+    const r = this.root;
+    const marcar = (attr: string, el: HTMLElement) => r.querySelectorAll(`[${attr}]`).forEach((x) => x.classList.toggle('on', x === el));
+    r.querySelectorAll<HTMLElement>('[data-jdeck]').forEach((b) =>
+      b.addEventListener('click', () => {
+        sfx.click();
+        this.p.deck = b.dataset.jdeck!;
+        this.save();
+        this.show();
+      }),
+    );
+    r.querySelectorAll<HTMLElement>('[data-jlv]').forEach((b) =>
+      b.addEventListener('click', () => {
+        sfx.click();
+        this.p.aiLevel = b.dataset.jlv as Profile['aiLevel'];
+        this.save();
+        marcar('data-jlv', b);
+      }),
+    );
+    r.querySelector<HTMLSelectElement>('.jg-opp')!.addEventListener('change', (ev) => {
+      this.p.oppDeck = (ev.target as HTMLSelectElement).value;
+      this.save();
+    });
+    r.querySelectorAll<HTMLElement>('[data-jfm]').forEach((b) =>
+      b.addEventListener('click', () => {
+        sfx.click();
+        this.formato = b.dataset.jfm as OnlineMode;
+        this.show();
+      }),
+    );
+    r.querySelector('[data-jai]')!.addEventListener('click', () => this.go({ kind: 'ai', deck: this.p.deck, oppDeck: this.deckDoBot(), level: this.p.aiLevel ?? 'normal' }));
+    r.querySelector('[data-jhost]')?.addEventListener('click', () => this.go({ kind: 'host', deck: this.p.deck, mode: this.formato }));
+    r.querySelector('.jg-decks .pdeck.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    const campo = r.querySelector<HTMLInputElement>('.jg-amigos .code')!;
+    const entrar = () => {
+      const code = campo.value.trim().toUpperCase();
+      if (code.length !== 5) campo.classList.add('bad');
+      else this.go({ kind: 'join', deck: this.p.deck, code });
+    };
+    r.querySelector('[data-jjoin]')!.addEventListener('click', entrar);
+    campo.addEventListener('input', () => campo.classList.remove('bad'));
+    campo.addEventListener('keydown', (ev) => ev.key === 'Enter' && entrar());
+  }
+
+  private bindTutorial(): void {
+    const videos = [...this.root.querySelectorAll('video')];
+    for (const v of videos) {
+      v.addEventListener('play', () => {
+        videos.forEach((o) => o !== v && o.pause());
+        duckMusic(0.025);
+      });
+      for (const fim of ['pause', 'ended']) v.addEventListener(fim, () => videos.every((o) => o.paused) && duckMusic(1));
+    }
+  }
+
   private bindScreen(tab: string): void {
     const r = this.root;
     r.querySelectorAll<HTMLElement>('[data-go]').forEach((b) =>
@@ -596,10 +673,11 @@ export class Menus {
           if (d.classList.contains('on') && d.classList.contains('play')) this.playNow?.();
           else this.openPlay('recent');
         }
-        else if (g === 'play:ai') this.openPlay('find', 'ai', true);
-        else if (g === 'play:friend') this.openPlay('find', 'friend', true);
-        else if (g === 'play:events') this.openPlay('events', 'ai', true);
-        else if (g === 'play:find') this.openPlay('find', 'ai');
+        else if (g === 'play:ai') this.show('play');
+        else if (g === 'play:friend') {
+          this.show('play');
+          this.q('.jg-amigos').scrollIntoView({ block: 'center' });
+        }
         else if (g === 'home') this.show('home');
         else if (g === 'book') this.openBook();
         else if (g === 'howto') this.openHowTo();
@@ -611,6 +689,8 @@ export class Menus {
         else if (g.startsWith('card:')) this.zoom(g.slice(5));
       }),
     );
+    if (tab === 'play') this.bindJogar();
+    if (tab === 'tutorial') this.bindTutorial();
     r.querySelectorAll<HTMLElement>('[data-sl]').forEach((b) =>
       b.addEventListener('click', (ev) => {
         ev.stopPropagation();
@@ -641,6 +721,7 @@ export class Menus {
     );
     r.querySelectorAll<HTMLElement>('[data-deckview]').forEach((b) => b.addEventListener('click', () => this.openDeck(b.dataset.deckview!)));
     r.querySelectorAll<HTMLElement>('[data-build]').forEach((b) => b.addEventListener('click', () => this.openBuilder()));
+    r.querySelector('[data-importar]')?.addEventListener('click', () => this.openImport());
     r.querySelectorAll<HTMLElement>('[data-deck]').forEach((b) =>
       b.addEventListener('click', () => {
         this.p.deck = b.dataset.deck!;
@@ -660,7 +741,8 @@ export class Menus {
       b.addEventListener('click', () => {
         sfx.click();
         const alvo = b.dataset.lore!;
-        if (alvo === 'faccoes') r.querySelector('.sec-facs')!.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        // duas estantes são seções da própria página
+        if (alvo === 'faccoes' || alvo === 'casas') r.querySelector(alvo === 'faccoes' ? '.sec-facs' : '.sec-casas')!.scrollIntoView({ behavior: 'smooth', block: alvo === 'casas' ? 'start' : 'nearest' });
         else {
           this.filtro = filtroDaLore(alvo);
           this.show('collection');
@@ -738,7 +820,7 @@ export class Menus {
         <img class="dvwl" src="${cardImage(d.warlord)}" data-zoom="${d.warlord}" alt="${esc(CARDS[d.warlord].name)}"><h2>${esc(d.name)}</h2><small>${total} cartas · Warlord: ${esc(CARDS[d.warlord].name)}</small>
         ${groups.map(([t, n]) => `<h4>${n} (${count(t)})</h4>${list(t).map(([id, k]) => `<button class="dvline" data-zoom="${id}"><em>${k}</em><span>${esc(CARDS[id].name)}</span><b>${CARDS[id].level}</b></button>`).join('')}`).join('')}
         <h4>Exército inicial</h4>${army}
-        <div class="dv-btns"><button class="dvb dvb-use ${d.key === this.p.deck ? 'on' : ''}" data-use="${d.key}"><span>✔</span>${d.key === this.p.deck ? 'Deck escolhido' : 'Usar este deck'}</button><button class="dvb dvb-edit" data-edit="1"><span>✎</span>${isCustomDeck(d.key) ? 'Editar' : 'Copiar e editar'}</button><button class="dvb dvb-close mclose"><span>✕</span>Fechar</button></div>
+        <div class="dv-btns"><button class="dvb dvb-use ${d.key === this.p.deck ? 'on' : ''}" data-use="${d.key}"><span>✔</span>${d.key === this.p.deck ? 'Deck escolhido' : 'Usar este deck'}</button><button class="dvb dvb-edit" data-edit="1"><span>✎</span>${isCustomDeck(d.key) ? 'Editar' : 'Copiar e editar'}</button><button class="dvb dvb-list" data-lista="1"><span>⧉</span>Copiar lista</button><button class="dvb dvb-close mclose"><span>✕</span>Fechar</button></div>
       </aside></div>`;
     m.classList.add('on');
     m.querySelector('.mclose')!.addEventListener('click', () => m.classList.remove('on'));
@@ -746,6 +828,10 @@ export class Menus {
       sfx.click();
       m.classList.remove('on');
       this.openBuilder(d);
+    });
+    m.querySelector<HTMLElement>('[data-lista]')!.addEventListener('click', () => {
+      sfx.click();
+      this.openLista(d);
     });
     m.querySelector<HTMLElement>('[data-use]')!.addEventListener('click', () => {
       this.p.deck = d.key;
@@ -759,6 +845,54 @@ export class Menus {
         openCardZoom(m, id);
       }),
     );
+  }
+
+  /** A lista do deck em texto, para copiar e mandar a alguém. */
+  private openLista(d: DeckDef): void {
+    const m = this.q('[data-k="modal"]');
+    m.innerHTML = `<div class="mbox lista"><h3>${esc(d.name)}</h3><textarea readonly aria-label="Lista do deck">${esc(escreverLista(d))}</textarea>
+      <div class="dv-btns"><button class="btn-orange" data-copiar>Copiar</button><button class="btn-gray mclose">Fechar</button></div></div>`;
+    m.classList.add('on');
+    m.querySelector('.mclose')!.addEventListener('click', () => m.classList.remove('on'));
+    const caixa = m.querySelector('textarea')!;
+    const botao = m.querySelector<HTMLElement>('[data-copiar]')!;
+    botao.addEventListener('click', () => {
+      caixa.select();
+      // sem a permissão do navegador, a cópia antiga ainda funciona com o texto selecionado
+      const antiga = () => (botao.textContent = document.execCommand('copy') ? 'Copiado ✓' : 'Selecione e copie');
+      if (navigator.clipboard) navigator.clipboard.writeText(caixa.value).then(() => (botao.textContent = 'Copiado ✓'), antiga);
+      else antiga();
+    });
+  }
+
+  /** Cola uma lista e abre o montador com ela, para conferir e salvar. */
+  private openImport(texto = ''): void {
+    const m = this.q('[data-k="modal"]');
+    m.innerHTML = `<div class="mbox lista"><h3>Importar lista</h3><p>Uma carta por linha, como “3 Dress” ou “3 Dress [030]”.</p>
+      <textarea aria-label="Lista para importar" placeholder="# Nome do deck&#10;Warlord: ...&#10;3 ...">${esc(texto)}</textarea>
+      <div class="avisos"></div>
+      <div class="dv-btns"><button class="btn-orange" data-ler>Importar</button><button class="btn-gray mclose">Fechar</button></div></div>`;
+    m.classList.add('on');
+    m.querySelector('.mclose')!.addEventListener('click', () => m.classList.remove('on'));
+    const avisos = m.querySelector<HTMLElement>('.avisos')!;
+    let conferido = '';
+    m.querySelector('[data-ler]')!.addEventListener('click', () => {
+      const bruto = m.querySelector('textarea')!.value;
+      const lida = lerLista(bruto);
+      if (!lida.cartas.length) {
+        avisos.innerHTML = '<p>Não reconheci nenhuma carta.</p>';
+        return;
+      }
+      // o que ficou de fora é mostrado uma vez; o segundo toque segue assim mesmo
+      if (lida.naoAchadas.length && conferido !== bruto) {
+        conferido = bruto;
+        avisos.innerHTML = `<p>Ficaram de fora (toque de novo em Importar para seguir sem elas):</p><ul>${lida.naoAchadas.slice(0, 8).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
+        return;
+      }
+      m.classList.remove('on');
+      const faccao = CARDS[lida.warlord]?.faction ?? 'chosen';
+      this.openBuilder({ key: '', name: lida.nome || 'Deck importado', subtitle: 'Importado', faction: faccao, warlord: lida.warlord, cards: lida.cartas, army: [], color: '#888' });
+    });
   }
 
   // ------------------------------------------------------------------ montar deck
@@ -1285,7 +1419,7 @@ export class Menus {
     d.querySelector('[data-m="r"]')!.addEventListener('click', () => {
       d.classList.remove('on');
       this.modal(
-        '<h3>Jogar com o primo</h3><p>1. Os dois celulares precisam de internet.<br>2. Um toca em <b>Jogar → Com amigo → Criar sala</b> e lê o código de 5 letras.<br>3. O outro toca em <b>Entrar com código</b> e digita o código.<br>A partida começa sozinha quando os dois estão na sala.</p>',
+        '<h3>Jogar com o primo</h3><p>1. Os dois celulares precisam de internet.<br>2. Um abre <b>Jogar</b>, toca em <b>Criar sala</b> e lê o código de 5 letras.<br>3. O outro abre <b>Jogar</b>, digita o código e toca em <b>Entrar</b>.<br>A partida começa sozinha quando os dois estão na sala.</p>',
       );
     });
   }
@@ -1332,12 +1466,7 @@ export class Menus {
               .join('')}</div>`}
             ${
               mode === 'ai'
-                ? `<h4>Dificuldade</h4><div class="seg">${[
-                     ['facil', 'Fácil'],
-                     ['normal', 'Normal'],
-                      ['avancado', 'Avançado'],
-                     ['llm', 'IA LLM (internet)'],
-                   ]
+                ? `<h4>Dificuldade</h4><div class="seg">${NIVEIS_DE_BOT
                      .map(([k, n]) => `<button data-lv="${k}" class="${level === k ? 'on' : ''}">${n}</button>`)
                      .join('')}</div>
                    <h4>Deck do computador: <b>${opp === 'random' ? 'Aleatório (o melhor para o nível)' : esc(deckByKey(opp).name)}</b></h4>

@@ -4,8 +4,12 @@ Referência: https://forgottenaccord.com (chamado de **TFA** abaixo). Versão 1,
 
 ## Andamento (22/12/2026)
 
-- **Fase 1 (base): feita**, com uma diferença: **sem React**. As telas continuam em TypeScript puro e cada página tem o seu endereço (`#/cartas`, `#/regras`, `#/lore`…).
-- **Fase 2 (páginas abertas): parte feita.** Início, Cartas (busca e filtros), Eventos (modos sempre abertos), Lore (facções, Warlords e 5 estantes) e Regras (resumo com busca) existem. Faltam as regras completas (precisam do PDF) e 7 estantes da Lore.
+- **Fase 1 (base): feita**, com uma diferença: **sem React**. As telas continuam em TypeScript puro e cada página tem o seu endereço (`#/jogar`, `#/regras/8.3`, `#/lore`…).
+- **Fase 2 (páginas abertas): quase toda.** Início, Cartas (contador, ordenação, busca e filtros), Eventos (modos sempre abertos), Lore (facções, Warlords, 6 estantes, Grandes Casas e o Patreon da Kingswood) e Regras (guia do jogo em 13 capítulos numerados, com busca por palavra, número ou carta e link para cada regra). Faltam as regras oficiais completas (precisam do PDF) e 6 estantes (Atlas, Crônica, Panteão, Sagas, Os escribas discordam e A Teia), que pediriam história que as cartas não contam.
+- **Fase 3 (telas do jogador): feita sem os prints.** Jogar e Tutorial têm página própria e o Decks importa e exporta lista. O desenho final de Jogar, Montador, Pacotes e Perfil espera os prints.
+- **Fase 4 (mesa): só o corte.** No computador a partida começa com a mesa inteira na tela (◆ aproxima). A posição das zonas espera os prints.
+- **Fases 5 a 7:** não começaram (servidor a escolher; IA por último).
+- As telas novas têm teste em `tests/paginas.spec.ts`; a lista de deck, em `src/ui/listatest.ts`.
 - Créditos e artes em `creditos.md` e `artes.md`.
 
 ## 1. Regras deste plano

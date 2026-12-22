@@ -46,8 +46,8 @@ jobs:
 
       - name: Testes das regras
         run: |
-          for t in rulestest cartastest cartastest3 cartastest4 cartastest5; do
-            node src/engine/$t.ts
+          for t in engine/rulestest engine/cartastest engine/cartastest3 engine/cartastest4 engine/cartastest5 ui/listatest; do
+            node src/$t.ts
           done 2>&1 | tee "$RUNNER_TEMP/saida.log"
 
       - name: Nome e número do APK de teste
