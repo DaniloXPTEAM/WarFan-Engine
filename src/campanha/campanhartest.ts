@@ -8,7 +8,7 @@
 // deck sem validação (regra nova) e companheiros registrados.
 //
 // Rodar: npx tsx src/campanha/campanhartest.ts
-import { initMissao, jogarMissao, contratoDe, ultimoErroMissao } from './missao.ts';
+import { initMissao, jogarMissao, contratoDe, ultimoErroMissao, aplicaEfeitos } from './missao.ts';
 import type { CampanhaCtx } from './missao.ts';
 import { novaCampanha, saveSave, SAVE_KEY } from './save.ts';
 import type { BonusAbordagem, CampanhaSave, EfeitoAbordagem } from './tipos.ts';
@@ -16,8 +16,10 @@ import type { State } from '../engine/types.ts';
 import { criarIA } from '../engine/ai-fabrica.ts';
 import type { Bot } from '../engine/ai-fabrica.ts';
 import { CARDS } from '../engine/cards.ts';
-import { STARTING_JUNK, deckCampanha, garanteHeroi, registraCartasCampanha } from './cartas.ts';
+import { STARTING_JUNK, deckCampanha, registraCartasCampanha } from './cartas.ts';
 import { poolGuilda } from './guilda.ts';
+import { candidatasDestino, sortearDestino, atende } from './criacao.ts';
+import { existsSync } from 'node:fs';
 
 // localStorage em memória (o Node não tem).
 const mem = new Map<string, string>();
@@ -119,7 +121,7 @@ async function rodaCaso(caso: Caso, silencioso = false): Promise<Estat> {
     versus: async () => {},
     enterMatch: (e) => {
       extAi = criarIA(e, 0, 'facil');
-      heroEmCampo = e.s.players[0].ranks.flat().some((u: { id: string }) => u.id === 'campanha-heroi');
+      heroEmCampo = e.s.players[0].ranks.flat().some((u) => u.id === save.drawnId && u.warlord && u.heroi?.pericia === save.hero.skillId);
       joanaEmCampo = e.s.players[0].ranks.flat().some((u: { id: string }) => u.id === 'joana');
       hand = e.s.players[0].hand.length;
       initBonus0 = (e as unknown as { initBonus?: number[] }).initBonus?.[0];
@@ -274,6 +276,32 @@ async function main(): Promise<void> {
   const pool1 = poolGuilda(1, new Set(['109']));
   check(pool1.find((p) => p.id === '109')?.livre === false, 'carta já no deck marcada como não-livre');
 
+  // ---------- Carta do Destino ----------
+  console.log('\n== Carta do Destino · cartas sorteáveis ==');
+  const destino = candidatasDestino();
+  const semArte = destino.filter((c) => !existsSync(new URL(`../../public/cartas/${c.id}.webp`, import.meta.url))).map((c) => c.id);
+  check(destino.length > 0 && semArte.length === 0, `as ${destino.length} cartas sorteáveis têm arte`, JSON.stringify(semArte));
+  const foraDaRegra = destino.filter((c) => c.level !== 1 || c.traits.includes('Monster') || c.traits.includes('Undead')).map((c) => c.id);
+  check(foraDaRegra.length === 0, 'sorteio só nível 1, sem Monstro nem Morto-vivo', JSON.stringify(foraDaRegra));
+  // Todo povo, classe e alinhamento do quiz: a classe pedida sempre sai.
+  const povos = ['forges', 'deverenian', 'chosen', 'elves', 'freekingdoms', 'nothrog', 'mercenary'] as const;
+  const semClasse: string[] = [];
+  for (const povo of povos) {
+    for (const klass of ['fighter', 'rogue', 'cleric', 'wizard'] as const) {
+      for (const alinhamento of ['Good', 'Evil', 'Neutro'] as const) {
+        const pedido = { klass, povo, aparentados: [], alinhamento };
+        const id = sortearDestino(pedido, new Set<string>());
+        if (!atende(CARDS[id], pedido).classe) semClasse.push(`${povo}/${klass}/${alinhamento}:${id}`);
+      }
+    }
+  }
+  check(semClasse.length === 0, 'o sorteio sempre atende a classe do quiz', JSON.stringify(semClasse));
+
+  // ---------- Abordagens: quem sai antes da luta não deixa fileira vazia ----------
+  const bando = { s: { players: [{ ranks: [] }, { ranks: [[{ id: 'capanga' }], [{ id: '100' }], [{ id: 'X325' }]] }] } };
+  aplicaEfeitos(bando as never, [{ carta: '100', feridas: 1, derrotado: true }]);
+  check(bando.s.players[1].ranks.map((r) => r.map((u) => u.id).join()).join('|') === 'capanga|X325', 'fileira esvaziada pela abordagem fecha o vão');
+
   // ---------- Saves separados (campanha × normal) ----------
   console.log('\n== Saves · campanha × normal ==');
   saveSave(save);
@@ -288,8 +316,7 @@ async function main(): Promise<void> {
   const idsCampanha = ['joana', 'capanga', 'cap1', 'm4-cap1', 'silas', 'faca-trabalho', 'investida', ...STARTING_JUNK, 'campanha-arqueiro', 'campanha-rastreador', 'campanha-cacador'];
   const semToken = idsCampanha.filter((id) => !CARDS[id]?.token);
   check(semToken.length === 0, 'todas as cartas da campanha são token:true', JSON.stringify(semToken));
-  check(!!garanteHeroi(save).length, 'herói gerado');
-  check(CARDS['campanha-heroi']?.token === true, 'herói também é token (não entra na coleção)');
+  check(deckCampanha(save).warlord === save.drawnId, 'o herói é a própria carta sorteada');
 
   // ---------- Deck da campanha: SEM validação (regra nova do dono) ----------
   // checkDeck NÃO roda em lugar nenhum do modo campanha (removido o aviso e o

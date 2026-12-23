@@ -6,7 +6,35 @@
 import { CARDS, registerDeck } from '../engine/cards.ts';
 import type { CardDef, DeckDef, Faction } from '../engine/cards.ts';
 import { ACTS } from '../engine/novas.ts';
-import type { CampanhaSave } from './tipos.ts';
+import type { PericiaHeroi } from '../engine/types.ts';
+import type { CampanhaSave, ClassId } from './tipos.ts';
+import dados from './dados.json' with { type: 'json' };
+
+interface Classe {
+  id: ClassId;
+  nome: string;
+  base: { hp: number; ca: number; atk: number[]; atk_distancia?: number };
+  skills: PericiaHeroi[];
+}
+
+export const CLASSES = (dados as unknown as { criacao: { classes: Classe[] } }).criacao.classes;
+
+export const classeDe = (id: ClassId): Classe => CLASSES.find((c) => c.id === id) ?? CLASSES[0];
+
+/** Ficha do herói: a Carta do Destino com a base da classe (dados.json) como mínimo, +1 PV e +1 ATK
+ *  por Rank acima de 1. Uma carta de nível 1 costuma ter 1 PV: sem o mínimo, o primeiro ferimento
+ *  acabaria a partida. O Patrulheiro também atira à distância. */
+export function fichaDoHeroi(cardId: string, classId: ClassId, rank = 1): { hp: number; ca: number; atk: number; distancia?: number } {
+  const c = CARDS[cardId];
+  const { base } = classeDe(classId);
+  const bump = Math.max(1, Math.min(5, rank)) - 1;
+  return {
+    hp: Math.max(c.hp, base.hp) + bump,
+    ca: Math.max(c.ac, base.ca),
+    atk: Math.max(c.atk[0] ?? 0, base.atk[0] ?? 0) + bump,
+    distancia: base.atk_distancia,
+  };
+}
 
 const cc = (d: Partial<CardDef> & Pick<CardDef, 'id' | 'name' | 'type' | 'level' | 'classes' | 'typeline' | 'text'>): CardDef => ({
   atk: [],
@@ -152,37 +180,21 @@ function add(d: CardDef): void {
   CARDS[d.id] = d;
 }
 
-/** Cria/atualiza a carta do herói da campanha (a Carta do Destino virou o Warlord).
- *  Rank N: número só — +1 HP e +1 ATK por Rank acima de 1 (sem trocar a carta). */
-export function garanteHeroi(save: CampanhaSave): string {
-  registraCartasCampanha();
-  const base = CARDS[save.drawnId];
-  if (!base) throw new Error('carta sorteada não encontrada: ' + save.drawnId);
-  const rank = Math.max(1, Math.min(5, save.hero.rank));
-  const bump = rank - 1;
-  CARDS['campanha-heroi'] = {
-    ...base,
-    id: 'campanha-heroi',
-    img: save.drawnId, // reusa a arte oficial da carta sorteada (banco local, sem Oracle)
-    warlord: true,
-    token: true,
-    hp: base.hp + bump,
-    atk: base.atk.map((a) => a + bump),
-    name: base.name,
-  };
-  return 'campanha-heroi';
-}
-
-/** Deck do jogador: Warlord (herói) + Joana + companheiro resgatado (M2) + 20 lixo + loot. */
+/** Deck do jogador: herói (Warlord) + Joana + companheiro resgatado (M2) + 20 lixo + loot.
+ *  O herói entra com o id da própria carta sorteada, para o texto dela valer em jogo; o que é só
+ *  dele (virar Warlord, mínimo da classe, Rank e habilidade escolhida) vai em `heroi`. */
 export function deckCampanha(save: CampanhaSave): DeckDef {
-  const heroId = garanteHeroi(save);
+  registraCartasCampanha();
+  const heroId = save.drawnId;
+  const base = CARDS[heroId];
+  if (!base) throw new Error('carta sorteada não encontrada: ' + heroId);
   const cards: [string, number][] = [[heroId, 1], ['joana', 1]];
   if (save.companheiro && CARDS[save.companheiro]) cards.push([save.companheiro, 1]);
   const fora = new Set(save.deckFora ?? []);
   const lixoFora = new Set(save.junkFora ?? []);
   for (const id of STARTING_JUNK) if (!lixoFora.has(id)) cards.push([id, 1]);
   for (const id of save.extra) if (!fora.has(id) && !cards.some(([x]) => x === id)) cards.push([id, 1]);
-  const base = CARDS[save.drawnId];
+  const ficha = fichaDoHeroi(heroId, save.hero.classId, save.hero.rank);
   return {
     key: 'campanha-heroi',
     name: 'Herói da Campanha',
@@ -192,6 +204,14 @@ export function deckCampanha(save: CampanhaSave): DeckDef {
     cards,
     army: [['joana'], [], [heroId]],
     color: '#7a1f1f',
+    heroi: {
+      pericia: save.hero.skillId as PericiaHeroi,
+      distancia: ficha.distancia,
+      rotulo: `${classeDe(save.hero.classId).nome} · Rank ${save.hero.rank}`,
+      hp: ficha.hp - base.hp,
+      ca: ficha.ca - base.ac,
+      atk: ficha.atk - (base.atk[0] ?? 0),
+    },
   };
 }
 

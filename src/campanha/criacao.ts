@@ -1,7 +1,9 @@
 // Criação de herói (8 passos do quiz) + sorteio da Carta do Destino
 // no banco real do jogo (a carta sorteada É o herói/protagonista na mesa).
-import { CARDS, cardImage } from '../engine/cards.ts';
-import type { Klass } from '../engine/cards.ts';
+import { CARDS, cardImage, isFaction } from '../engine/cards.ts';
+import type { CardDef, Faction, Klass } from '../engine/cards.ts';
+import { NOME_PERICIA, TEXTO_PERICIA } from '../engine/heroi.ts';
+import { classeDe, fichaDoHeroi } from './cartas.ts';
 import { novaCampanha } from './save.ts';
 import type { Alignment, CampanhaSave, ClassId, HeroCampanha } from './tipos.ts';
 
@@ -19,14 +21,15 @@ const RACE_OPTIONS: [string, string, string][] = [
   ['The Chosen', 'Ouvinte da Voz', 'Uma origem singular'],
 ];
 
-const RACE_MAP: Record<string, { raceId: string; raceLabel: string; factions: string[] }> = {
-  Dwarf: { raceId: 'humano', raceLabel: 'Anão das Forjas', factions: ['freekingdoms', 'deverenian', 'chosen', 'mercenary'] },
-  Deverenian: { raceId: 'humano', raceLabel: 'Filho de Aurivale', factions: ['deverenian', 'freekingdoms', 'mercenary'] },
-  'The Chosen': { raceId: 'humano', raceLabel: 'Ouvinte da Voz', factions: ['chosen', 'freekingdoms'] },
-  Elf: { raceId: 'selvano', raceLabel: 'Elfo do Crepúsculo', factions: ['elves', 'freekingdoms'] },
-  'Free Kingdoms': { raceId: 'selvano', raceLabel: 'Aldeão de Lumeira', factions: ['freekingdoms', 'elves'] },
-  Nothrog: { raceId: 'dhalir', raceLabel: 'Orc da Ferrugem', factions: ['nothrog', 'mercenary'] },
-  Mercenary: { raceId: 'dhalir', raceLabel: 'Catador das Guildas', factions: ['mercenary', 'nothrog', 'deverenian'] },
+// `povo` é a facção do próprio povo; `aparentados` só entram quando o povo não tem carta para o pedido.
+const RACE_MAP: Record<string, { raceId: string; raceLabel: string; povo: Faction; aparentados: Faction[] }> = {
+  Dwarf: { raceId: 'humano', raceLabel: 'Anão das Forjas', povo: 'forges', aparentados: ['freekingdoms', 'deverenian', 'chosen', 'mercenary'] },
+  Deverenian: { raceId: 'humano', raceLabel: 'Filho de Aurivale', povo: 'deverenian', aparentados: ['freekingdoms', 'mercenary'] },
+  'The Chosen': { raceId: 'humano', raceLabel: 'Ouvinte da Voz', povo: 'chosen', aparentados: ['freekingdoms'] },
+  Elf: { raceId: 'selvano', raceLabel: 'Elfo do Crepúsculo', povo: 'elves', aparentados: ['freekingdoms'] },
+  'Free Kingdoms': { raceId: 'selvano', raceLabel: 'Aldeão de Lumeira', povo: 'freekingdoms', aparentados: ['elves'] },
+  Nothrog: { raceId: 'dhalir', raceLabel: 'Orc da Ferrugem', povo: 'nothrog', aparentados: ['mercenary'] },
+  Mercenary: { raceId: 'dhalir', raceLabel: 'Catador das Guildas', povo: 'mercenary', aparentados: ['nothrog', 'deverenian'] },
 };
 
 const CLASS_MAP: Record<string, ClassId> = { Fighter: 'guerreiro', Rogue: 'patrulheiro', Cleric: 'devoto', Wizard: 'devoto' };
@@ -73,21 +76,6 @@ const STEPS: StepDef[] = [
   { key: 'avatar', group: 'A imagem do herói', title: 'Agora, mostre quem vai entrar para a lenda.', hint: 'Opcional: anexe um retrato (a arte da carta sorteada continua na mesa).', kind: 'avatar' },
 ];
 
-const SKILLS: Record<ClassId, { id: string; nome: string; texto: string }[]> = {
-  guerreiro: [
-    { id: 'powerattack', nome: 'Ataque Poderoso', texto: 'Reação: antes de um golpe corpo a corpo, d20 + HAB vs CD 20: o golpe causa +1 ferimento.' },
-    { id: 'riposte', nome: 'Contra-ataque', texto: 'Reação: após ser alvo de um golpe corpo a corpo, d20 + HAB vs CD 20: cause 1 ferimento no atacante.' },
-  ],
-  patrulheiro: [
-    { id: 'stealth', nome: 'Furtividade', texto: 'Reação: após ser alvo de um golpe, d20 + HAB vs CD 20: cancele o golpe.' },
-    { id: 'marksmanship', nome: 'Pontaria', texto: 'Reação: antes de um ataque à distância, d20 + HAB vs CD 20: +5 no ataque.' },
-  ],
-  devoto: [
-    { id: 'medicine', nome: 'Medicina', texto: 'Ordem: 1× por turno, remova 1 ferimento de um personagem na sua fileira. Não gasta a carta.' },
-    { id: 'riposte', nome: 'Contra-ataque', texto: 'Reação: após ser alvo de um golpe corpo a corpo, d20 + HAB vs CD 20: cause 1 ferimento no atacante.' },
-  ],
-};
-
 function winnerOf(kind: 'class' | 'align', answers: Answers): string {
   const score: Record<string, number> = {};
   for (const step of STEPS) {
@@ -100,25 +88,63 @@ function winnerOf(kind: 'class' | 'align', answers: Answers): string {
   return tied[Math.floor(Math.random() * tied.length)];
 }
 
-/** Candidatas a Carta do Destino: Warlords do banco com traços Monster/Undead (regra do dono). */
-function candidatas(klass: Klass, factions: string[]): { lista: string[]; score: (id: string) => number } {
-  const todos = Object.values(CARDS).filter(
+function alinhamentoDe(answers: Answers): Alignment {
+  const votos = STEPS.filter((s) => s.kind === 'align').map((s) => answers[s.key]);
+  const good = votos.filter((a) => a === 'Good').length;
+  const evil = votos.filter((a) => a === 'Evil').length;
+  return good > evil ? 'Good' : evil > good ? 'Evil' : 'Neutro';
+}
+
+export interface PedidoDestino {
+  klass: Klass;
+  povo: Faction;
+  aparentados: Faction[];
+  alinhamento: Alignment;
+}
+
+/** Nível 1, mas não servem de protagonista: se o herói sai da mesa, a campanha acaba. */
+const NAO_SERVEM = new Set([
+  '133', // Ac'Vuk morre no fim do turno se não ferir ninguém
+  'X335', // Muddflek: a ordem dele mata o próprio
+  'TK03', // Llyr Militia: a única habilidade é voltar ao deck
+]);
+
+/** Regra do dono: a Carta do Destino é um personagem de nível 1, nunca Monstro nem Morto-vivo.
+ *  Também ficam de fora as sem classe (o sorteio pede uma classe) e as Reservadas (não podem
+ *  começar em jogo, e o herói começa sempre na mesa). */
+export function candidatasDestino(): CardDef[] {
+  return Object.values(CARDS).filter(
     (c) =>
-      c.warlord &&
-      !c.token &&
-      c.id !== 'campanha-heroi' &&
-      (c.traits.includes('Monster') || c.traits.includes('Undead')),
+      c.type === 'character' && c.level === 1 && !c.token && !c.reserved && !NAO_SERVEM.has(c.id) &&
+      !c.classes.includes('classless') && !c.traits.includes('Monster') && !c.traits.includes('Undead'),
   );
-  const classe = todos.filter((c) => c.classes.includes(klass));
-  const primaria = classe.filter((c) => c.faction && factions.includes(c.faction));
-  const lista = (primaria.length ? primaria : classe.length ? classe : todos).map((c) => c.id);
-  const score = (id: string) => {
-    const c = CARDS[id];
-    let s = c.classes.includes(klass) ? 1 : 0;
-    if (c.faction && factions.includes(c.faction)) s += 1;
-    return s;
+}
+
+/** O que a carta atende do pedido. Alinhamento Neutro aceita qualquer carta. */
+export function atende(c: CardDef, p: PedidoDestino): { classe: boolean; povo: boolean; alinhamento: boolean } {
+  return {
+    classe: c.classes.includes(p.klass),
+    povo: isFaction(c, p.povo),
+    alinhamento: p.alinhamento === 'Neutro' || c.align === p.alinhamento.toLowerCase(),
   };
-  return { lista, score };
+}
+
+/** Sorteia entre as melhores ainda não vistas. A classe pesa mais (define habilidade e equipamento),
+ *  depois o povo, o povo aparentado e o alinhamento. */
+export function sortearDestino(p: PedidoDestino, vistas: Set<string>, rnd: () => number = Math.random): string {
+  const pool = candidatasDestino();
+  if (pool.every((c) => vistas.has(c.id))) vistas.clear();
+  const livres = pool.filter((c) => !vistas.has(c.id));
+  const peso = (c: CardDef) => {
+    const a = atende(c, p);
+    const povo = a.povo ? 4 : p.aparentados.some((f) => isFaction(c, f)) ? 2 : 0;
+    return (a.classe ? 8 : 0) + povo + (a.alinhamento ? 1 : 0);
+  };
+  const melhor = Math.max(...livres.map(peso));
+  const topo = livres.filter((c) => peso(c) === melhor);
+  const id = topo[Math.floor(rnd() * topo.length)].id;
+  vistas.add(id);
+  return id;
 }
 
 export function fluxoCriacao(
@@ -208,22 +234,18 @@ export function fluxoCriacao(
 
   const sortear = (): void => {
     const race = RACE_MAP[answers.race] ?? RACE_MAP['Free Kingdoms'];
-    const quizClass = winnerOf('class', answers);
-    const klass = KLASS_MAP[quizClass];
-    const { lista, score } = candidatas(klass, race.factions);
-    const usados = new Set<string>();
-    const excluir = (): string => {
-      const livres = lista.filter((id) => !usados.has(id));
-      const pool = livres.length ? livres : lista;
-      const id = pool[Math.floor(Math.random() * pool.length)];
-      usados.add(id);
-      return id;
-    };
-    let drawn = excluir();
+    const quizClass = winnerOf('class', answers); // empate sorteado uma única vez
+    const classId = CLASS_MAP[quizClass];
+    const pedido: PedidoDestino = { klass: KLASS_MAP[quizClass], povo: race.povo, aparentados: race.aparentados, alinhamento: alinhamentoDe(answers) };
+    const vistas = new Set<string>();
+    let drawn = sortearDestino(pedido, vistas);
 
     const tela = (): void => {
       const c = CARDS[drawn];
-      const s = score(drawn);
+      const a = atende(c, pedido);
+      const placar = 1 + [a.classe, a.povo, a.alinhamento].filter(Boolean).length;
+      const chip = (ok: boolean, nome: string) => `<span class="cAMP-chip ${ok ? 'gold' : ''}">${ok ? '✓' : '✗'} ${nome}</span>`;
+      const f = fichaDoHeroi(drawn, classId);
       mostra(`
         <div class="cAMP cAMP-center">
           <div class="cAMP-prog"><i style="width:${((STEPS.length + 1) / (STEPS.length + 2)) * 100}%"></i></div>
@@ -231,7 +253,9 @@ export function fluxoCriacao(
           <div class="cAMP-eyebrow">Carta do Destino revelada</div>
           <h1>${esc(c.name)}</h1>
           <img class="cAMP-drawCard" src="${cardImage(drawn)}" alt="${esc(c.name)}">
-          <p class="cAMP-lead">Placar do sorteio: <b>${s}/2</b> · ${esc(c.typeline)}</p>
+          <p class="cAMP-lead">Placar do sorteio: <b>${placar}/4</b> · ${esc(c.typeline)}</p>
+          <div class="cAMP-deckRow" style="justify-content:center">${chip(a.classe, 'classe')}${chip(a.povo, 'povo')}${chip(a.alinhamento, 'alinhamento')}${chip(true, 'nível 1')}</div>
+          <p class="cAMP-flavor">Em combate, como ${esc(classeDe(classId).nome)}: <b>${f.hp} PV · CA ${f.ca} · ATK +${f.atk}</b>${f.distancia !== undefined ? ` · golpe à distância +${f.distancia}` : ''}.</p>
           <p class="cAMP-flavor">Esta carta é o seu herói/protagonista — ela sempre entra na mesa (exército inicial), nunca fica na mão.</p>
           <div class="cAMP-row">
             <button class="cAMP-btn" data-act="reroll">Outra carta</button>
@@ -239,36 +263,34 @@ export function fluxoCriacao(
           </div>
         </div>`);
       document.querySelector('[data-act="reroll"]')?.addEventListener('click', () => {
-        drawn = excluir();
+        drawn = sortearDestino(pedido, vistas);
         tela();
       });
-      document.querySelector('[data-act="escolher"]')?.addEventListener('click', () => skillTela(drawn));
+      document.querySelector('[data-act="escolher"]')?.addEventListener('click', () => skillTela(drawn, classId, tela));
     };
     tela();
   };
 
-  const skillTela = (drawnId: string): void => {
-    const quizClass = winnerOf('class', answers);
-    const classId = CLASS_MAP[quizClass];
-    const ops = SKILLS[classId];
+  const skillTela = (drawnId: string, classId: ClassId, voltar: () => void): void => {
+    const classe = classeDe(classId);
+    const pericia = CARDS[drawnId].skill;
+    const chance = Math.max(1, Math.min(19, pericia + 1)) * 5;
     mostra(`
       <div class="cAMP">
         <div class="cAMP-prog"><i style="width:100%"></i></div>
         <div class="cAMP-stepNum">${String(STEPS.length + 2).padStart(2, '0')} / ${String(STEPS.length + 2).padStart(2, '0')} · Seu caminho</div>
         <div class="cAMP-eyebrow">Escolha sua skill inicial</div>
-        <h1>${esc(classId === 'guerreiro' ? 'Guerreiro' : classId === 'patrulheiro' ? 'Patrulheiro' : 'Devoto')}</h1>
+        <h1>${esc(classe.nome)}</h1>
         <div class="cAMP-choices">
-          ${ops.map((s) => `<button class="cAMP-choice" data-v="${s.id}"><b>${esc(s.nome)}</b><span>${esc(s.texto)}</span></button>`).join('')}
+          ${classe.skills.map((id) => `<button class="cAMP-choice" data-v="${id}"><b>${esc(NOME_PERICIA[id])}</b><span>${esc(TEXTO_PERICIA[id])}</span></button>`).join('')}
         </div>
+        <p class="cAMP-flavor">Perícia desta carta: +${pericia}. Um teste d20 + Perícia contra CD 20 passa em ${chance}% das vezes${classe.skills.includes('medicine') ? ' (a Medicina não pede teste)' : ''}.</p>
         <div class="cAMP-row"><button class="cAMP-btn" data-act="prev">Voltar</button></div>
       </div>`);
     document.querySelectorAll<HTMLElement>('.cAMP-choice').forEach((b) =>
       b.addEventListener('click', () => {
         const race = RACE_MAP[answers.race] ?? RACE_MAP['Free Kingdoms'];
-        const alignVotes = STEPS.filter((s) => s.kind === 'align').map((s) => answers[s.key]);
-        const good = alignVotes.filter((a) => a === 'Good').length;
-        const evil = alignVotes.filter((a) => a === 'Evil').length;
-        const alignment: Alignment = good > evil ? 'Good' : evil > good ? 'Evil' : 'Neutro';
+        const alignment = alinhamentoDe(answers);
         const hero: HeroCampanha = {
           name: answers.name ?? 'Sem Nome',
           raceId: race.raceId,
@@ -284,7 +306,7 @@ export function fluxoCriacao(
         onFim(novaCampanha(hero, drawnId));
       }),
     );
-    document.querySelector('[data-act="prev"]')?.addEventListener('click', sortear);
+    document.querySelector('[data-act="prev"]')?.addEventListener('click', voltar);
   };
 
   step();

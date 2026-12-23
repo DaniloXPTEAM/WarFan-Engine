@@ -23,7 +23,7 @@ export interface CampanhaSave {
   v: 1;
   createdAt: string;
   hero: HeroCampanha;
-  /** Id da carta Warlord sorteada no quiz (a Carta do Destino = o herói). */
+  /** Id da carta sorteada no quiz (a Carta do Destino = o herói). */
   drawnId: string;
   /** Cartas ganhas além do deck inicial (loot de missões + compras da guilda). */
   extra: string[];

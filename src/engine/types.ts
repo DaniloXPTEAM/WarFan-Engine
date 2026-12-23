@@ -44,9 +44,22 @@ export interface Temp {
   skill?: number;
 }
 
+/** Habilidade do herói da campanha (a Carta do Destino), escolhida na criação. */
+export type PericiaHeroi = 'powerattack' | 'riposte' | 'stealth' | 'marksmanship' | 'medicine';
+
+export interface HeroiUnit {
+  pericia: PericiaHeroi;
+  /** ATK do golpe à distância (Ordem de Gasto). Só o Patrulheiro tem. */
+  distancia?: number;
+  /** Texto curto para o zoom da carta, ex.: "Guerreiro · Rank 1". */
+  rotulo?: string;
+}
+
 export interface Unit {
   uid: number;
   id: string;
+  /** Só o herói da campanha. */
+  heroi?: HeroiUnit;
   /** Efeitos permanentes (ex.: 'ashveil' = Reação de Morte que prepara Ashveil). */
   perm?: string[];
   owner: number;

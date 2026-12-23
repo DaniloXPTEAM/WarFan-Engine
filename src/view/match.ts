@@ -23,6 +23,7 @@ function backUrl(): string {
 import { bindKeywords, cardZoomHtml } from './zoom.ts';
 import { Table } from './table.ts';
 import { crOf } from '../engine/masmorras.ts';
+import { NOME_PERICIA, TEXTO_PERICIA } from '../engine/heroi.ts';
 
 type Pending = { req: Req; resolve: (a: Answer) => void; reject: (e: unknown) => void };
 
@@ -1408,6 +1409,7 @@ export class Match {
       </div>
       ${mods.length ? `<div class="zmods"><b>O que está mudando os números</b><ul>${mods.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>` : ''}
       ${u.warlord ? '<div class="zwar">Este é o Warlord: se ele morrer, a partida acaba.</div>' : ''}
+      ${u.heroi ? `<div class="zitems"><b>Herói${u.heroi.rotulo ? ` · ${esc(u.heroi.rotulo)}` : ''}</b><ul><li><b>${NOME_PERICIA[u.heroi.pericia]}</b> <em>${esc(TEXTO_PERICIA[u.heroi.pericia])}</em></li>${u.heroi.distancia !== undefined ? `<li><b>Golpe à distância ${e.fmt(u.heroi.distancia)}</b> <em>Ordem de Gastar.</em></li>` : ''}</ul></div>` : ''}
       ${items ? `<div class="zitems"><b>Itens equipados</b><ul>${items}</ul></div>` : ''}
       ${held.length ? `<div class="zitems"><b>Guardadas nesta carta</b><ul>${held.map((h) => `<li><b>${esc(def(h.id).name)}</b> <em>${esc(h.note ?? '')}</em></li>`).join('')}</ul></div>` : ''}`;
     this.zoomCard(u.id, extra, [...u.items.map((it) => ({ id: it.id, note: `item equipado em ${d.name}` })), ...held]);

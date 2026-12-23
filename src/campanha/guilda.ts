@@ -41,7 +41,7 @@ export function telaGuilda(
   const render = (aviso?: string, comprado?: string) => {
     // montado a cada tela: a carta recém-comprada não pode ser sorteada de novo
     const noDeck = new Set([
-      'joana', 'campanha-heroi',
+      'joana', save.drawnId,
       ...(save.companheiro ? [save.companheiro] : []),
       ...save.extra,
     ]);

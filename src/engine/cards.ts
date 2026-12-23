@@ -2,6 +2,7 @@
 // Dados lidos das imagens das cartas; textos traduzidos para consulta. Uso particular.
 
 import { TEXTOS_PT } from './textos-pt.ts';
+import type { HeroiUnit } from './types.ts';
 
 export type Klass = 'cleric' | 'fighter' | 'rogue' | 'wizard' | 'classless';
 export type Faction = 'forges' | 'nothrog' | 'deverenian' | 'mercenary' | 'freekingdoms' | 'elves' | 'chosen';
@@ -594,6 +595,9 @@ export interface DeckDef {
   /** Exército inicial: [fileira 1], [fileira 2], [fileira 3]. */
   army: string[][];
   color: string;
+  /** Campanha: o Warlord deste deck é o herói. Entra como Warlord mesmo que a carta não seja,
+   *  com a habilidade escolhida e bônus permanentes (PV, ATK e CA) sobre a carta. */
+  heroi?: HeroiUnit & { hp?: number; atk?: number; ca?: number };
 }
 
 export const DECKS: DeckDef[] = [

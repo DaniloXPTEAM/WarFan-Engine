@@ -56,7 +56,8 @@ export const counterAction = OL.counterAction;
 export async function beforeDeath(e: Engine, u: Unit): Promise<void> {
   await FX4.beforeDeath(e, u); // Well of Screams (bane em vez de matar) e Sutek Shank
   if (!e.inPlay(u)) return;
-  OL.beforeDeath(u);
+  await OL.beforeDeath(e, u);
+  if (!e.inPlay(u) || u.limited.includes('survive')) return;
   await RS.beforeDeath(e, u);
   await TH.beforeDeath(e, u);
   await FX.beforeDeath(e, u);
@@ -2087,8 +2088,6 @@ export async function beforeWounds(e: Engine, t: Unit, n: number, src: Unit | nu
     n = await fireImmunityBeforeWounds(e, t, n, src, true);
     if (n === 0) return 0;
   }
-  n = await OL.alizehBefore(e, t, n, src);
-  if (n <= 0) return 0;
   n = await TH.beforeWounds(e, t, n, src);
   // Frozen Tomb: os próximos dois ferimentos neste turno são anulados.
   while (n > 0 && t.limited.includes('tomb-w')) {
@@ -2251,7 +2250,6 @@ export async function afterKill(e: Engine, k: Unit, victimOwner: number, victimL
 
 /** Depois que um personagem morreu (já fora da mesa). r e i = onde ele estava. */
 export async function afterDeath(e: Engine, u: Unit, r: number, i: number, wasStunned: boolean): Promise<void> {
-  await OL.afterDeath(e, u);
   await RS.afterDeath(e, u, { r, i, orient: u.orient });
   await EL.afterDeath(e, u);
   const p = u.owner;

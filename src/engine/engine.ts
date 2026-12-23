@@ -14,6 +14,7 @@ import * as HB from './hb.ts';
 import * as FX from './fx.ts';
 import * as FX3 from './fx3.ts';
 import * as FX4 from './fx4.ts';
+import * as HR from './heroi.ts';
 import type { Answer, Card, Fx, IO, Item, OrderOpt, Player, Purpose, ReactOpt, State, Temp, Unit } from './types.ts';
 
 export class GameOver extends Error {
@@ -156,6 +157,16 @@ export class Engine {
         return u;
       }),
     );
+    // Campanha: o herói é a Carta do Destino. Vira o Warlord em jogo, com os bônus e a habilidade dele.
+    const h = d.heroi && ranks.flat().find((u) => u.id === d.warlord);
+    if (h && d.heroi) {
+      const { hp = 0, atk = 0, ca = 0, ...heroi } = d.heroi;
+      h.warlord = true;
+      h.heroi = heroi;
+      if (hp) h.permHp = hp;
+      if (atk) h.permAtk = atk;
+      if (ca) h.permAc = -ca;
+    }
     // Eyestalk of Control: com o exército de Reavers, o olho começa equipado no Warlord.
     const eye = all.findIndex((c) => c.id === 'X182');
     if (eye >= 0 && army[0].every((id) => def(id).traits.includes('Reaver') && def(id).level === 3) && army[1].every((id) => def(id).traits.includes('Reaver'))) {
@@ -526,10 +537,10 @@ export class Engine {
     const ar = this.arochCount(u);
     if (ar) out.push(`+${ar} ATK e +${3 * ar} CA: Aroch Mail na fileira`);
     if (u.id === 'TK07' && this.warlordFighter(u.owner)) out.push('+3 ATK e +2 CA: Warlord guerreiro');
-    if (u.permAc && u.permAc > 0) out.push(`−${u.permAc} CA para sempre: Goodwife's Parry`);
+    if (u.permAc && u.permAc > 0) out.push(`−${u.permAc} CA para sempre`);
     const pg = [u.permLevel ? `+${u.permLevel} nível` : '', u.permAtk ? `${sgn(u.permAtk)} ATK` : '', u.permAc && u.permAc < 0 ? `+${-u.permAc} CA` : '', u.permSkill ? `+${u.permSkill} perícia` : '', u.permHp ? `+${u.permHp} PV` : '',
       ...Object.entries(u.permFeat ?? {}).map(([k, n]) => `${k === 'charisma' ? 'Carisma' : k === 'stealth' ? 'Furtividade' : 'Contra-ataque'} +${n}`)].filter(Boolean);
-    if (pg.length) out.push(`${pg.join(', ')}: para sempre${(u.perm ?? []).includes('jautya') ? ' (Warlord por Jautya Syne)' : ''}`);
+    if (pg.length) out.push(`${pg.join(', ')}: para sempre${(u.perm ?? []).includes('jautya') ? ' (Warlord por Jautya Syne)' : ''}${u.heroi ? ' (herói: mínimo da classe e Rank)' : ''}`);
     if ((u.attached ?? []).some((c) => c.id === 'TK17')) out.push('Lay Hands anexada: reduz em um os ferimentos de outro da fileira (uma vez por turno)');
     if (u.limited.includes('rey')) out.push('Golpe extra +1 ao atacar neste turno (Adept Rey)');
     return out;
@@ -1253,6 +1264,7 @@ export class Engine {
       }
       NV.orders(this, p, u, ab);
       SN.orders(this, p, u, ab);
+      HR.ordens(this, u, ab);
       // ---------- Yscar the Elder e o deck dele ----------
       if (u.id === 'YS01') {
         if (!lim('yscar-get') && pl.deck.some((c) => this.isForm(c.id))) ab('yscar-get', 'buscar uma Forma de Licantropo no deck');
@@ -2724,6 +2736,7 @@ export class Engine {
   }
 
   async doAbility(p: number, u: Unit, key: string): Promise<boolean> {
+    if (key.startsWith('heroi-')) return HR.ordem(this, p, u, key);
     if (key.startsWith('n-w-')) return (await SN.ability(this, p, u, key)) ?? false;
     if (key.startsWith('n-')) return (await NV.ability(this, p, u, key)) ?? false;
     if (key.startsWith('cast-scribe:') || key.startsWith('cast-discard:')) {
@@ -2998,7 +3011,7 @@ export class Engine {
         this.log('Os Fire Fiends se descartam.');
         await this.emit({ t: 'death', unit: u.uid, id: u.id, owner: p });
         await this.emit({ t: 'ability', unit: t.uid, text: 'Queimado!' });
-        await this.kill(t);
+        await this.kill(t, u);
         await this.fixIllegal();
         await this.checkDeaths();
         return true;
@@ -3104,7 +3117,7 @@ export class Engine {
         await this.emit({ t: 'orient', unit: u.uid });
         await this.emit({ t: 'ability', unit: t.uid, text: 'Morto pela Blade Dancer' });
         this.log(`Blade Dancer mata ${this.name(t)}.`);
-        await this.kill(t);
+        await this.kill(t, u);
         await this.fixIllegal();
         return true;
       }
@@ -3466,7 +3479,10 @@ export class Engine {
     if (!this.inPlay(a)) return;
     // Marksmanship (603.5): Reação Limitada antes de mirar um golpe à distância que não é magia.
     const mk = { atk: 0, extra: 0, range: false };
-    if (o.ranged && (!o.spell || o.mark !== undefined) && !sure) await this.marksmanship(a, o, mk);
+    if (o.ranged && (!o.spell || o.mark !== undefined) && !sure) {
+      await this.marksmanship(a, o, mk);
+      mk.atk += await HR.pontaria(this, a);
+    }
     if (!sure) await FX4.beforeTarget(this, a); // Silversteel Gauntlets: Golpe Certeiro
     if (!this.inPlay(a)) return;
     let t = o.target;
@@ -3625,6 +3641,7 @@ export class Engine {
       await NV.afterMeleeHit(this, a, t);
     }
     if (!o.ranged && this.inPlay(t) && this.inPlay(a)) await this.riposte(t, a);
+    if (!o.ranged && this.inPlay(t) && this.inPlay(a)) await HR.contraAtaque(this, t, a);
     if (!o.ranged) await NV.afterMeleeStrike(this, a, t);
   }
 
@@ -3903,6 +3920,7 @@ export class Engine {
         }
       }
     }
+    if (!sure && (await HR.furtividade(this, t, a))) return { t, cancel: true };
     // Quick Shielding: alguém a até duas fileiras dá ao alvo CA igual ao próprio nível.
     const qsh = pl.hand.find((c) => c.id === '176');
     if (qsh) {
@@ -4048,6 +4066,12 @@ export class Engine {
           const ok = n !== 1 && (n === 20 || n + b >= 20);
           await this.emit({ t: 'roll', unit: a.uid, dice: [n], kept: n, bonus: b, total: n + b, vs: 20, label: 'Teste de Ataque Poderoso', ok });
           if (ok) local.extra++;
+        });
+      }
+      if (!ranged && HR.pode(this, a, 'powerattack')) {
+        opts.push({ label: 'Ataque Poderoso: teste CD 20 para +1 ferimento', unitUid: a.uid });
+        acts.push(async () => {
+          if (await HR.teste(this, a)) local.extra++;
         });
       }
       if (!opts.length) return;
@@ -4270,7 +4294,11 @@ export class Engine {
     const victimLvl = this.level(t);
     const victimOwner = t.owner;
     t.wounds += n;
-    if (src && this.isFoe(src.owner, t.owner)) src.woundedFoe = true;
+    if (src && this.isFoe(src.owner, t.owner)) {
+      src.woundedFoe = true;
+      // Princess Alizeh precisa saber que foi um personagem inimigo que matou.
+      if (t.wounds >= this.hp(t)) t.limited.push('foekill');
+    }
     if (src?.id === '119') t.banish = true;
     this.log(`${this.name(t)} sofre ${n} ferimento(s).`);
     await this.emit({ t: 'wound', unit: t.uid, n });
@@ -4462,7 +4490,8 @@ export class Engine {
   async checkDeaths(): Promise<void> {
     let any = false;
     for (let guard = 0; guard < 40; guard++) {
-      const dying = this.units().find((u) => u.wounds >= this.hp(u) || this.level(u) <= 0);
+      // 'reagindo': quem está resolvendo as próprias reações de morte (Alizeh) só sai depois delas.
+      const dying = this.units().find((u) => !u.limited.includes('reagindo') && (u.wounds >= this.hp(u) || this.level(u) <= 0));
       if (!dying) break;
       any = true;
       await this.kill(dying);
@@ -4470,8 +4499,10 @@ export class Engine {
     if (any) await this.fixIllegal();
   }
 
-  async kill(u: Unit): Promise<void> {
+  /** `por`: o personagem que mata direto, sem ferimentos (Blade Dancer, Vengeance, Fire Fiends). */
+  async kill(u: Unit, por?: Unit): Promise<void> {
     if (!this.inPlay(u)) return;
+    if (por && this.isFoe(por.owner, u.owner)) u.limited.push('foekill');
     const pl = this.s.players[u.owner];
     // Callow Rowan, Reação Limitada: antes de um personagem seu morrer, põe um personagem da mão em jogo.
     const callow = this.units(u.owner).find((x) => x.id === '052' && this.canAct(x) && !x.limited.includes('callow'));
@@ -4493,9 +4524,9 @@ export class Engine {
     const crowd = u.id === '054' ? this.adjacent(u).filter((x) => x.id === '054') : [];
     if (u.id === '071') u.banish = true;
     await NV.beforeDeath(this, u);
-    // Kyros Calix: o alvo não morre (os ferimentos já foram tirados).
+    // Kyros Calix (e Redu Tam com Alizeh): o alvo não morre (os ferimentos já foram tirados).
     if (u.limited.includes('survive')) {
-      u.limited.splice(u.limited.indexOf('survive'), 1);
+      u.limited = u.limited.filter((k) => k !== 'survive' && k !== 'foekill' && k !== 'alizeh');
       await this.emit({ t: 'sync' });
       return;
     }

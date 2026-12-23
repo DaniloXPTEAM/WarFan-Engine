@@ -73,6 +73,9 @@ export function aplicaEfeitos(e: Engine, efeitos: EfeitoAbordagem[]): void {
       }
     }
   }
+  // Quem sai antes da luta não deixa buraco: as fileiras de trás avançam (sem "cair").
+  for (let r = inim.ranks.length - 2; r >= 0; r--)
+    if (!inim.ranks[r].length && inim.ranks.slice(r + 1).some((x) => x.length)) inim.ranks.splice(r, 1);
 }
 
 /** Roda o combate de uma missão. Devolve 0 = vitória do herói, 1 = derrota, -1 = saiu. */

@@ -29,6 +29,9 @@ function condOk(save: CampanhaSave, m: Mercado): boolean {
   return m.cond === 'sceneCompleted' ? save.sceneCompleted : m.cond === 'm3Completed' ? !!save.m3Completed : true;
 }
 
+/** A banca não vende uma segunda cópia da carta que é o próprio herói. */
+const itensDe = (save: CampanhaSave, m: Mercado) => m.itens.filter((it) => it.id !== save.drawnId);
+
 function linhas(
   save: CampanhaSave,
   m: Mercado,
@@ -36,7 +39,7 @@ function linhas(
   onCompra: (item: ItemLoja) => void,
 ): string {
   const comprados = new Set(save.extra);
-  return m.itens
+  return itensDe(save, m)
     .map((it) => {
       const c = CARDS[it.id];
       const tem = comprados.has(it.id);
@@ -82,7 +85,7 @@ function telaMercado(
       bind({ voltar: acoes.onVoltar });
       return;
     }
-    const esgotado = m.itens.every((it) => save.extra.includes(it.id));
+    const esgotado = itensDe(save, m).every((it) => save.extra.includes(it.id));
     mostra(`
       <div class="cAMP">
         <div class="cAMP-top">
