@@ -18,6 +18,7 @@ import { AVISO_SEM_CHAVE, NIVEIS_DE_BOT, RODAPE, VIDEOS, arte, barra, bloco, esc
 import type { FiltroCartas } from './site.ts';
 import { filtroDaLore, ligarLore, paginaLore } from './lore.ts';
 import { escreverLista, lerLista } from './lista.ts';
+import { temCampanha } from '../campanha/config.ts';
 
 /** Nomes dos traços em português (o que não estiver aqui aparece como está na carta). */
 
@@ -106,7 +107,8 @@ export type StartMode =
   | { kind: 'ranked'; deck: string }
   | { kind: 'llm'; deck: string; oppDeck: string; provider: string; model: string }
   | { kind: 'host'; deck: string; mode?: OnlineMode }
-  | { kind: 'join'; deck: string; code: string };
+  | { kind: 'join'; deck: string; code: string }
+  | { kind: 'campanha' };
 
 export interface Profile {
   name: string;
@@ -431,14 +433,17 @@ export class Menus {
   private home(): string {
     const p = this.p;
     const slides = [
-      { art: '036', title: 'Como jogar', text: 'Vídeos rápidos, por tema, que ensinam a ler a carta e a jogar a primeira partida.', go: 'howto' },
-      { art: 'TA01', title: 'Regras do Warlord', text: 'Fileiras, golpes de d20, itens e ações: o livro de regras em português.', go: 'book' },
+      { art: 'artia-mundo', title: 'Bem-vindo a Ártia', text: 'Um mundo velho, erguido sobre os restos de outros, onde magia e máquina antiga se confundem.', go: 'tab:lore' },
+      { art: 'artia-faccoes', title: 'Sete facções', text: 'Ferrugem, Forjas, Aurivale, Sucata, Lumeira, Crepúsculo e a Voz Enterrada.', go: 'tab:lore' },
+      { art: 'artia-pacotes', title: 'Pacotes de Ártia', text: 'Cada facção ganhou o seu pacote ilustrado.', go: 'tab:packs' },
+      { art: 'artia-jogar', title: 'Como jogar', text: 'Vídeos rápidos, por tema, que ensinam a ler a carta e a jogar a primeira partida.', go: 'howto' },
+      { art: 'artia-regras', title: 'Regras do jogo', text: 'Fileiras, golpes de d20, itens e ações: o livro de regras em português.', go: 'book' },
       { art: 'X307', title: 'Serolia Calix', text: 'Warlord élfica, maga e clériga: no amanhecer os Elfos ferem à distância, e um Elfo sacrificado traz uma magia do deck para a mão.', go: 'card:X307' },
       { art: 'X309', title: 'Bhaine de Miscaris', text: 'A Warlord mercenária e paladina: ataca duas vezes por turno contra quem está a uma fileira.', go: 'card:X309' },
       { art: 'X312', title: 'Alto Sacerdote Nassiral', text: '“Cymphontis trará as outras legiões ao calcanhar.” Começa o jogo com um guerreiro Nothrog de nível 3 e cura ou fere com Medicina.', go: 'card:X312' },
       { art: 'X313', title: 'Master Assassin Cear', text: '“Meus pais serão vingados.” Golpe em personagem pronto: o alvo faz teste de medo ou fica gasto. Mais uma carta na mão.', go: 'card:X313' },
       { art: 'X315', title: 'Yavlo, o Feiticeiro em Chamas', text: '“Insanidade.” – Brymin. Magias de Fogo mais fortes e, depois de conjurar, ele se prepara de novo.', go: 'card:X315' },
-      { art: 'X316', title: 'Niobe, Ninfa do Lago Encantado', text: '“Os deuses se agitam e nadam contra as amarras.” Defesa e Riposte para os Reinos Livres, que ela chama para o seu lado.', go: 'card:X316' },
+      { art: 'X316', title: 'Niobe, Ninfa do Lago Encantado', text: '“Os deuses se agitam e nadam contra as amarras.” Defesa e Riposte para Lumeira, que ela chama para o seu lado.', go: 'card:X316' },
       { art: '061', title: 'Lord Barrow de Logos', text: 'Uma nova versão do Lord Barrow chegou hoje: gaste um personagem para um golpe à distância; com mago, +5; com clérigo, quem morre é banido.', go: 'card:X296' },
       { art: 'X295', title: 'Annetta, a Líder da Festa', text: 'Os licantropos ganham Support: quem está ao lado deles ganha +2 de ATK, CA e perícia. Formas de Licantropo, Leonora, Leon e a matilha dos Yscar.', go: 'deck:annetta' },
       { art: 'X287', title: 'Nothrogs Feridos', text: "Fo'ttr'ak'ka: os Nothrogs feridos golpeiam uma fileira a mais e ganham +1 PV na hora de morrer.", go: 'deck:fottrakka' },
@@ -446,8 +451,9 @@ export class Menus {
       { art: 'novidade4p', title: '4 jogadores', text: 'Salas para quatro: em duplas (2x2) ou cada um por si. Precisa de tela grande, no computador.', go: 'play:friend' },
     ];
     const lv = level(p.xp);
-    const botaoSlide = (go: string) => (go === 'book' ? 'Abrir o livro' : go === 'howto' ? 'Assistir aos vídeos' : go.startsWith('card:') ? 'Ver a carta' : go.startsWith('play') ? 'Jogar com amigos' : 'Ver o deck');
+    const botaoSlide = (go: string) => (go === 'tab:lore' ? 'Conhecer o mundo' : go === 'tab:packs' ? 'Ver os pacotes' : go === 'book' ? 'Abrir o livro' : go === 'howto' ? 'Assistir aos vídeos' : go.startsWith('card:') ? 'Ver a carta' : go.startsWith('play') ? 'Jogar com amigos' : 'Ver o deck');
     const atalhos = `<div class="tiles atalhos">
+      ${temCampanha() ? bloco({ ic: 'mapa', titulo: 'Campanha', texto: 'A Vila Ameaçada · Capítulo 1', attr: 'data-go="campanha"' }) : ''}
       ${bloco({ ic: 'treino', titulo: 'Tutorial', texto: 'Treino passo a passo e dois vídeos', attr: 'data-tab="tutorial"' })}
       ${bloco({ ic: 'jogar', titulo: 'Contra o computador', texto: 'Quatro dificuldades, com qualquer deck', attr: 'data-go="play:ai"' })}
       ${bloco({ ic: 'amigos', titulo: 'Com um amigo', texto: 'Sala com código de 5 caracteres', attr: 'data-go="play:friend"' })}
@@ -456,7 +462,7 @@ export class Menus {
       ${bloco({ ic: 'eventos', titulo: 'Eventos e ligas', texto: 'Ranked, treino guiado e ranking', attr: 'data-tab="events"' })}
       ${bloco({ ic: 'pacotes', titulo: 'Pacotes', texto: 'Abra boosters das facções', attr: 'data-tab="packs"' })}
       ${bloco({ ic: 'regras', titulo: 'Regras', texto: 'Busque por palavra-chave ou carta', attr: 'data-tab="rules"' })}
-      ${bloco({ ic: 'lore', titulo: 'Lore', texto: 'Facções, Warlords e as Accordlands', attr: 'data-tab="lore"' })}
+      ${bloco({ ic: 'lore', titulo: 'Lore', texto: 'Facções, Warlords e o mundo de Ártia', attr: 'data-tab="lore"' })}
     </div>`;
     const missoes = `<div class="quests">
       <div class="mastery-badge" title="Maestria">${icone('maestria')}<b>${lv}</b><div class="xpbar"><i style="width:${(xpIn(p.xp) / 400) * 100}%"></i></div><small>${xpIn(p.xp)}/400 XP</small></div>
@@ -477,10 +483,11 @@ export class Menus {
       <section class="hero" style="${arte('hero-inicio')}">
         <div class="hero-txt">
           <img class="hero-logo" src="marca/logo.webp" alt="">
-          <h1>Warlord Mesa</h1>
-          <p>Um jogo de fãs, de graça, de Warlord: Saga of the Storm. Monte o seu exército e lute numa mesa em 3D.</p>
+          <h1>Ártia</h1>
+          <p>Magia e máquinas que ninguém entende, num mundo erguido sobre os restos de outros. Monte o seu exército e lute numa mesa em 3D.</p>
           <div class="hero-cta">
             <button class="btn-blue" data-go="play:friend">Jogar com amigo</button>
+            ${temCampanha() ? '<button class="btn-orange" data-go="campanha">Campanha</button>' : ''}
             <button class="btn-gray" data-go="collection">Ver as cartas</button>
             <button class="btn-gray" data-go="howto">▶ Como jogar</button>
           </div>
@@ -702,12 +709,14 @@ export class Menus {
           this.q('.jg-amigos').scrollIntoView({ block: 'center' });
         }
         else if (g === 'home') this.show('home');
+        else if (g === 'campanha') this.go({ kind: 'campanha' });
         else if (g === 'book') this.openBook();
         else if (g === 'howto') this.openHowTo();
         else if (g === 'collection') {
           this.filtro = {};
           this.show('collection');
         }
+        else if (g.startsWith('tab:')) this.show(g.slice(4));
         else if (g.startsWith('deck:')) this.openDeck(g.slice(5));
         else if (g.startsWith('card:')) this.zoom(g.slice(5));
       }),
@@ -978,7 +987,7 @@ export class Menus {
     let view: 'grid' | 'big' | 'list' = 'grid';
     // exército inicial escolhido à mão (toque na carta do exército para trocar); sem escolha, o jogo monta sozinho
     let armyPick: string[][] | null = base.army?.length ? base.army.map((r) => [...r]) : null;
-    const FAC_SHORT: Record<string, string> = { forges: 'Anões', nothrog: 'Nothrog', deverenian: 'Deveren', mercenary: 'Mercenários', freekingdoms: 'Reinos Livres', elves: 'Elfos', chosen: 'The Chosen' };
+    const FAC_SHORT: Record<string, string> = { forges: 'Forjas', nothrog: 'Ferrugem', deverenian: 'Aurivale', mercenary: 'Sucata', freekingdoms: 'Lumeira', elves: 'Crepúsculo', chosen: 'Voz' };
     // os outros Warlords entram só para ver (filtro Warlords); não podem ir para o deck
     const own = this.ownedSet(base.cards.map(([id]) => id));
     const buildPool = () => Object.values(CARDS)
@@ -1627,7 +1636,7 @@ export class Menus {
 
   private go(m: StartMode): void {
     sfx.click();
-    this.p.recent = [m.deck, ...this.p.recent.filter((k) => k !== m.deck)].slice(0, 3);
+    if ('deck' in m) this.p.recent = [m.deck, ...this.p.recent.filter((k) => k !== m.deck)].slice(0, 3);
     this.save();
     this.onStart?.(m);
   }

@@ -1,5 +1,72 @@
 # Artes do site
 
+## Ártia (23/12/2026)
+
+O tema Ártia substituiu as artes das telas. Os originais em alta ficam na pasta do projeto no
+Google Drive (`Arte`); os arquivos do jogo são recortes deles:
+
+| Original | Vira no jogo |
+|---|---|
+| `emblema.png` (IA) | `marca/logo.webp`, verso das cartas, ícone e abertura do Android |
+| `heroi.png` (IA) | `ui/hero-inicio`, `ui/topo-jogar`, `ui/topo-lore`, slide do mundo |
+| `faccao-{ferrugem,forjas,aurivale,sucata,lumeira,crepusculo}.png` (IA) | pacote, estandarte, retrato redondo e topos de página de cada facção |
+| `faccao-voz.webp` (IA, pintura `voz`) | o mesmo para a Voz Enterrada |
+| `mesa.webp` (IA, pintura `mesa`, escurecida) | `mesa/fundo.webp` |
+| Recortes das facções | slides do início: "Como jogar" (Lumeira), "Regras" (Crepúsculo) e "4 jogadores" (Ferrugem, Forjas, Aurivale e Crepúsculo) |
+
+## Cartas pintadas (23/12/2026)
+
+As cartas de Ártia são montadas por código: a pintura em `arte-fonte/pinturas/`, o recorte em
+`arte-fonte/manifesto.json` e o nome, os números e as regras de `src/engine/cards.ts`.
+
+```
+node scripts/cartas/gerar.mjs                  # todas as do manifesto
+node scripts/cartas/gerar.mjs --apenas 047     # só uma
+```
+
+O resultado (`public/cartas/`, `public/cartas/m/` e `public/arte/`) vai no git, no lugar da imagem
+antiga. Para pintar mais cartas: gerar uma cena larga (16:9) com duas ou três figuras bem separadas,
+salvar em `arte-fonte/pinturas/`, acrescentar as cartas no manifesto e rodar o script.
+
+Já pintadas: 56 das 663 cartas do jogo e as 32 da campanha. Estão completos os baralhos iniciais das
+Forjas e da Ferrugem (Nothrog). Fora deles há o Lord Barrow (061), os inimigos da campanha e as nove
+candidatas a Carta do Destino (098, FEL15, X102, X130, X257, X259, X261, X262, X297), que são recortes
+de pinturas que já existiam. Várias pinturas servem a mais de uma carta.
+
+Cada pedido terminava com `Masterpiece premium fantasy card-game key art, highly detailed painterly
+digital illustration, dramatic lighting, rich color. No text, no letters, no logos, no frame, no
+border.` e descrevia a cena:
+
+| Pintura | Cena pedida |
+|---|---|
+| `forjas-conselho` | anciã anã estudiosa com um tomo de luz (centro), anão de vanguarda com escudo de runas, jovem inventora de óculos com mochila de peças |
+| `forjas-furia` | anão bárbaro arrombando um portão, berserker de moicano com guaxinins, espírito anão de energia violeta |
+| `forjas-estrada` | caravana de suprimentos, anão erguendo uma engrenagem, cavalo de guerra com armadura |
+| `forjas-luz` | guerreiro ajoelhado num facho de luz, sacerdotisa com raios, anã descansando |
+| `forjas-reliquias` | escudo de runas, cajado com crânio de chifres, elmo dourado, cajado de cristal, caneca de cerveja |
+| `voz` | princesa profetisa diante de uma máquina em forma de olho no deserto violeta |
+| `batedores` | arqueira, caçador com besta e rastreador com lente antiga (para a campanha) |
+| `mesa` | tampo de pedra antiga com anéis gravados e trilhas de luz, sem objetos |
+| `mapa` | o mapa da campanha repintado, mantendo a posição de cada lugar |
+| `forjas-oficina` | ferreiro na bigorna, engenheira com uma engrenagem de luz e bardo com alaúde |
+| `ferrugem-lideres` | xamã orc com fogo violeta, chefe de armadura e goblin com luneta |
+| `ferrugem-gigantes` | ogro erguendo uma pedra, rinoceronte de guerra e arqueiro orc |
+| `ferrugem-bando` | goblin com cajado de cristal, orc de espada e escudo, goblin com dois machados |
+| `ferrugem-montarias` | cavalo negro, grifo com armadura e alabarda cravada no chão |
+| `ferrugem-taticas` | três quadros: mãos num punhal, bando avançando, demônio contra espadachim |
+| `ferrugem-golpes` | orc de machado e escudo, mago encapuzado num círculo de luz e jovem em investida |
+| `campanha-companheiros` | arqueira, rastreador de espada e escudo e caçador com lança |
+| `campanha-chefes` | elfo de manto, pirata com um raio na mão e orquisa de duas lâminas |
+| `campanha-tropas` | autômato com martelo, guardiã de manto azul e jovem mago com um dragão de névoa |
+
+Em `arte-fonte/pinturas/campanha/` ficam as artes que vieram com a campanha (do projeto no Drive):
+Joana, Silas, o capanga, a faca de trabalho, as sucatas, a viajante e Elvira.
+
+`faccao-ferrugem`, `faccao-crepusculo`, `faccao-forjas` e `faccao-sucata` são as artes de facção,
+reaproveitadas nas cartas.
+
+O texto abaixo é o histórico da leva anterior (tema Warlord); várias dessas artes já foram trocadas.
+
 Ilustrações geradas por IA de imagem em 22/12/2026. Para uma leva nova sair no mesmo estilo,
 use `public/ui/hero-inicio.webp` como imagem de referência e comece o pedido pelo texto comum.
 
@@ -102,4 +169,5 @@ Painterly fantasy illustration in the style of a classic trading card game, rich
   aparece a arte do pacote da facção. Ao gerar, grave em `public/ui/estandarte-<facção>.webp` e
   acrescente a facção em `COM_ESTANDARTE` (`src/ui/lore.ts`).
 - **Capas das estantes da Lore:** usam ilustrações das cartas.
-- **Mapa do Atlas** (ilustrativo, não oficial) e **fundos novos da mesa**.
+- **Mapa do Atlas** (ilustrativo, não oficial).
+- **Cartas:** fora as pintadas acima, o jogo ainda usa as imagens antigas.

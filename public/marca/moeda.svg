@@ -2,5 +2,5 @@
   <defs><linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d48a"/><stop offset="1" stop-color="#9c6d22"/></linearGradient></defs>
   <circle cx="32" cy="32" r="28" fill="url(#c)" stroke="#5c3d12" stroke-width="3"/>
   <circle cx="32" cy="32" r="21" fill="none" stroke="#5c3d12" stroke-opacity=".55" stroke-width="2"/>
-  <path d="M19 24 H25 L28 37 L31 28 H33 L36 37 L39 24 H45 L39 42 H34 L32 35 L30 42 H25 Z" fill="#5c3d12" fill-opacity=".8"/>
+  <path d="M21 46 L29.5 22 H34.5 L43 46 H37.5 L36.2 41.5 H27.8 L26.5 46 Z M29.2 37 H34.8 L32 28 Z M30 19 L35.5 12.5 H42 L34 19.5 Z" fill="#5c3d12" fill-opacity=".85" fill-rule="evenodd"/>
 </svg>

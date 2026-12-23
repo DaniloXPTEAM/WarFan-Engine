@@ -155,7 +155,7 @@ export type Answer = number | number[];
 export type Fx =
   | { t: 'sync' }
   | { t: 'phase'; phase: Phase; turn: number }
-  | { t: 'initiative'; rolls: number[][]; winner: number }
+  | { t: 'initiative'; rolls: number[][]; winner: number; bonus?: number[] }
   | { t: 'draw'; player: number; uids: number[] }
   | { t: 'play'; player: number; uid: number; id: string }
   | { t: 'equip'; player: number; uid: number; id: string; unit: number }

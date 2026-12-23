@@ -541,9 +541,12 @@ export class Match {
           sfx.dice();
           const mine = this.me === 0 ? a : b;
           const theirs = this.me === 0 ? b : a;
-          await Promise.all([t.rollDie(mine, 0.4, 0.62, diceColor().hex, 1000, diceColor().glass), t.rollDie(theirs, 0.52, 0.38, 0xffc0a8, 1000)]);
-          this.floatText(null, `Você: <b>${mine}</b>`, 'gold', { x: t.w * 0.4, y: t.h * 0.7 });
-          this.floatText(null, `${esc(this.oppLabel)}: <b>${theirs}</b>`, 'gold', { x: t.w * 0.52, y: t.h * 0.29 });
+          // com bônus (abordagem da campanha) o total passa de 20: o dado mostra o rolado, o texto mostra a soma
+          const [bm, bt] = [ev.bonus?.[this.me] ?? 0, ev.bonus?.[1 - this.me] ?? 0];
+          const soma = (v: number, bonus: number) => `<b>${v}</b>${bonus ? ` (${v - bonus} + ${bonus})` : ''}`;
+          await Promise.all([t.rollDie(mine - bm, 0.4, 0.62, diceColor().hex, 1000, diceColor().glass), t.rollDie(theirs - bt, 0.52, 0.38, 0xffc0a8, 1000)]);
+          this.floatText(null, `Você: ${soma(mine, bm)}`, 'gold', { x: t.w * 0.4, y: t.h * 0.7 });
+          this.floatText(null, `${esc(this.oppLabel)}: ${soma(theirs, bt)}`, 'gold', { x: t.w * 0.52, y: t.h * 0.29 });
           await t.wait(a === b ? 700 : 500);
           await t.clearDice();
         }

@@ -1,5 +1,6 @@
-// A Lore: a página das Accordlands e as páginas ligadas a ela (personagens, lugares, facções, Casas
-// e os dois índices). Tudo sai dos dados das cartas: nenhuma história é inventada aqui.
+// A Lore: a página de Ártia e as páginas ligadas a ela (personagens, lugares, facções, Casas e os
+// dois índices). Personagens e lugares saem dos dados das cartas (ainda as de Warlord); a introdução
+// do mundo e os lemas das facções (boosters.ts) são o texto de Ártia.
 //
 // Endereços: #/lore, #/lore/personagem/<id>, #/lore/lugar/<id>, #/lore/faccao/<facção>,
 // #/lore/casa/<nome>, #/lore/personagens e #/lore/lugares.
@@ -18,10 +19,7 @@ import type { FiltroCartas } from './site.ts';
 /** Warlord que representa cada facção. */
 const DESTAQUE: Partial<Record<Faction, string>> = { deverenian: '006', forges: '038', elves: 'X260', freekingdoms: '075', mercenary: '098', nothrog: '154', chosen: 'X184' };
 
-/** Facções que já têm estandarte pintado; as outras usam o retrato do pacote até ganharem o seu. */
-const COM_ESTANDARTE: Faction[] = ['nothrog', 'forges', 'deverenian'];
-const bandeira = (k?: Faction) =>
-  !k ? arte('topo-lore') : COM_ESTANDARTE.includes(k) ? arte(`estandarte-${k}`) : `${arte(`pacote-${k}`)};background-position:50% 22%`;
+const bandeira = (k?: Faction) => arte(k ? `estandarte-${k}` : 'topo-lore');
 
 /** Fundo recortado na ilustração de uma masmorra (elas só têm a imagem da carta inteira). `alto`: retrato em pé. */
 const masmorra = (id: string, alto = false) => `background:url(cartas/${id}.webp) ${alto ? '50% 24% / 215%' : '50% 31% / 135%'} no-repeat`;
@@ -211,6 +209,7 @@ function paginaFaccao(f: (typeof FACOES)[number]): string {
     migalhas([[FACTION_NAMES[f.k]]]) +
       `<div class="facresumo" style="--c:${f.cor};--c2:${f.cor2}">
         <img src="faccoes/${f.emb}.webp" alt="">
+        <p class="lema">${f.lema}</p>
         <p>${lider ? `À frente: <button class="link" data-pag="personagem/${lider.id}">${esc(lider.name)}</button>. ` : ''}${warlords.length} ${warlords.length === 1 ? 'Warlord' : 'Warlords'} e ${gente.length} personagens nas cartas.</p>
         <button class="btn-blue small" data-lore="fac:${f.k}">Ver as cartas da facção</button>
         <button class="btn-gray small" data-tab="packs">Pacotes</button>
@@ -240,7 +239,7 @@ function paginaCasa(casa: string): string {
 function paginaPersonagens(): string {
   const gente = personagens();
   return pagina(
-    { arte: arte('topo-lore'), titulo: 'Quem anda pelas Accordlands', frase: `${gente.length} personagens, do recruta ao Warlord.`, classe: 'lorepg' },
+    { arte: arte('topo-lore'), titulo: 'Quem anda por Ártia', frase: `${gente.length} personagens, do recruta ao Warlord.`, classe: 'lorepg' },
     migalhas([['Personagens']]) +
       `<div class="lfiltro">
         <input class="lq" type="search" placeholder="Procurar pelo nome" aria-label="Procurar personagem pelo nome">
@@ -264,15 +263,15 @@ function paginaLugares(): string {
   );
 }
 
-// ------------------------------------------------------------------ a página das Accordlands
+// ------------------------------------------------------------------ a página de Ártia
 
 /** Estantes da Lore. `alvo` é o que o quadro abre; sem alvo, o texto ainda está por escrever. */
 const ESTANTES: { ic: Icone; nome: string; texto: string; fundo: () => string; alvo?: string }[] = [
   { ic: 'mapa', nome: 'Atlas', texto: 'O mapa das terras onde a guerra acontece.', fundo: () => `${arte('hero-inicio')};background-size:cover;background-position:50% 55%` },
   { ic: 'ampulheta', nome: 'Crônica', texto: 'O que aconteceu, e em que ordem.', fundo: () => portraitStyle('038') },
-  { ic: 'pessoa', nome: 'Quem anda pelas Accordlands', texto: 'Cada personagem, do recruta ao Warlord.', fundo: () => portraitStyle('154'), alvo: 'pag:personagens' },
+  { ic: 'pessoa', nome: 'Quem anda por Ártia', texto: 'Cada personagem, do recruta ao Warlord.', fundo: () => portraitStyle('154'), alvo: 'pag:personagens' },
   { ic: 'estandarte', nome: 'Grandes Casas', texto: 'Quem divide o mesmo sobrenome nas cartas.', fundo: () => portraitStyle('X260'), alvo: 'casas' },
-  { ic: 'sol', nome: 'Panteão e Cosmos', texto: 'Deuses, luas e a Tempestade.', fundo: () => portraitStyle('X288') },
+  { ic: 'sol', nome: 'Panteão e Cosmos', texto: 'Deuses, luas e máquinas antigas.', fundo: () => portraitStyle('X288') },
   { ic: 'dragao', nome: 'Bestiário', texto: 'Os monstros que as cartas chamam para a mesa.', fundo: () => portraitStyle('125'), alvo: 'traco:Monster' },
   { ic: 'cristal', nome: 'Relíquias', texto: 'Itens únicos e épicos.', fundo: () => portraitStyle('350'), alvo: 'reliquias' },
   { ic: 'saga', nome: 'Sagas', texto: 'As grandes campanhas da guerra.', fundo: () => portraitStyle('006') },
@@ -308,7 +307,8 @@ function paginaAccordlands(): string {
   const folha = destaqueDoDia;
 
   return pagina(
-    { arte: arte('topo-lore'), titulo: 'As Accordlands', frase: 'Facções, Warlords e o mundo por trás das cartas.' },
+    { arte: arte('topo-lore'), titulo: 'Ártia', frase: 'Facções, Warlords e o mundo por trás das cartas.' },
+    '<p class="lore-intro">Um mundo velho, erguido sobre os restos de outros. Há magia e há máquina, e quase ninguém sabe dizer onde uma acaba e a outra começa: o povo usa as relíquias como pode, quase sempre do jeito errado.</p>' +
     secao('As potências da era', `<div class="facs">${faccoes}</div>`, 'sec-facs') +
       secao('Warlords desta era', `${fileira(vitrine)}<button class="btn-gray small" data-lore="tipo:warlord">Ver os ${warlords.length} Warlords</button>`) +
       secao(
@@ -335,7 +335,7 @@ function paginaAccordlands(): string {
           <button class="folha-art" data-pag="personagem/${folha.id}" data-zid="${folha.id}" style="${portraitStyle(folha.id)}" aria-label="${esc(folha.name)}"></button>
           <div><span class="tag">Personagem</span><h3>${esc(folha.name)}</h3><p class="tl">${esc(folha.typeline)}</p><p>${esc(folha.text)}</p><button class="btn-blue small" data-pag="personagem/${folha.id}">Ler a página</button></div>
         </div>
-        <p class="nota">Os contos oficiais da saga são da <a href="https://www.warlordsots.com/" target="_blank" rel="noopener">Kingswood Games</a> e saem no <a href="https://www.patreon.com/kingswoodgames" target="_blank" rel="noopener">Patreon deles</a>.</p>`,
+        <p class="nota">Os personagens e os lugares ainda são os das cartas de Warlord. Os contos oficiais daquela saga são da <a href="https://www.warlordsots.com/" target="_blank" rel="noopener">Kingswood Games</a>.</p>`,
       ),
   );
 }

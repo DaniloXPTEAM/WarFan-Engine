@@ -1,4 +1,4 @@
-# Gera o APK de teste a cada envio. Ele instala como "Warlord Teste", ao lado do jogo já
+# Gera o APK de teste a cada envio. Ele instala como "Ártia Teste", ao lado do jogo já
 # instalado (outro applicationId), para testar sem apagar nada do que está salvo.
 name: APK de teste
 
@@ -54,7 +54,7 @@ jobs:
         run: |
           sed -i 's/applicationId "com.warlord.mesa"/applicationId "com.warlord.mesa.teste"/' android/app/build.gradle
           sed -i "s/versionCode 1\b/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0-teste.${{ github.run_number }}\"/" android/app/build.gradle
-          sed -i 's#>Warlord Mesa<#>Warlord Teste<#g' android/app/src/main/res/values/strings.xml
+          sed -i 's#>Ártia<#>Ártia Teste<#g' android/app/src/main/res/values/strings.xml
           grep -n 'applicationId\|version' android/app/build.gradle
 
       # A mesma assinatura entre um APK de teste e o seguinte: assim o novo instala por cima.
@@ -68,13 +68,13 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug 2>&1 | tee "$RUNNER_TEMP/saida.log"
-          cp app/build/outputs/apk/debug/app-debug.apk ../warlord-teste.apk
-          ls -lh ../warlord-teste.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../artia-teste.apk
+          ls -lh ../artia-teste.apk
 
       - uses: actions/upload-artifact@v7
         with:
-          name: warlord-teste
-          path: warlord-teste.apk
+          name: artia-teste
+          path: artia-teste.apk
           compression-level: 0
           retention-days: 30
 
@@ -82,8 +82,8 @@ jobs:
         run: |
           {
             echo "### APK de teste pronto"
-            echo "Baixe **warlord-teste** em *Artifacts* (no fim desta página), abra o .zip e toque no APK."
-            echo "Ele instala como **Warlord Teste**, ao lado do jogo que você já tem."
+            echo "Baixe **artia-teste** em *Artifacts* (no fim desta página), abra o .zip e toque no APK."
+            echo "Ele instala como **Ártia Teste**, ao lado do jogo que você já tem."
           } >> "$GITHUB_STEP_SUMMARY"
 
       # O fim da saída vira uma anotação: dá para ler o erro na página da execução, sem abrir o log.

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Warlord Mesa</string>
-    <string name="title_activity_main">Warlord Mesa</string>
+    <string name="app_name">Ártia</string>
+    <string name="title_activity_main">Ártia</string>
     <string name="package_name">com.warlord.mesa</string>
     <string name="custom_url_scheme">com.warlord.mesa</string>
 </resources>

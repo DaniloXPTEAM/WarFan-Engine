@@ -4,9 +4,12 @@ import { applyTextSize } from './ui/volume.ts';
 // (contra o computador, criar sala, entrar com código).
 
 import './styles.css';
-import '@fontsource/cinzel/latin-600.css';
-import '@fontsource/cinzel/latin-700.css';
-import '@fontsource/cinzel/latin-900.css';
+import '@fontsource/oxanium/latin-600.css';
+import '@fontsource/oxanium/latin-700.css';
+import '@fontsource/oxanium/latin-800.css';
+import '@fontsource/alegreya/latin-400-italic.css';
+import '@fontsource/alegreya/latin-500.css';
+import '@fontsource/alegreya/latin-700.css';
 import './site.css';
 import { Engine, GameOver } from './engine/engine.ts';
 import { criarIA } from './engine/ai-fabrica.ts';
@@ -21,6 +24,7 @@ import type { StartMode } from './ui/menus.ts';
 import { hostRoom, joinRoom, newCode } from './net/online.ts';
 import type { OnlineMode } from './net/online.ts';
 import { sfx, playMusic } from './audio.ts';
+import { initCampanha, fluxoCampanha, voltarCampanha } from './campanha/index.ts';
 
 const canvas = document.getElementById('mesa') as HTMLCanvasElement;
 const hud = document.getElementById('hud')!;
@@ -74,7 +78,10 @@ function hideOverlay() {
   overlay.innerHTML = '';
 }
 
+let emCampanha = false; // partidas da campanha não contam no perfil do jogo
+
 async function versus(myDeck: string, oppDeck: string, myName: string, oppName: string): Promise<void> {
+  if (myDeck === 'campanha-heroi') emCampanha = true;
   const a = deckByKey(myDeck);
   const b = deckByKey(oppDeck);
   showOverlay(`<div class="vs">
@@ -116,7 +123,25 @@ function enterMatch(e: Engine, me: number) {
   playMusic('mesa');
 }
 
+/** Fecha a mesa de uma partida da campanha: sem registrar no perfil e sem voltar ao menu. */
+function encerraCampanha() {
+  emCampanha = false;
+  inMatch = false;
+  applyOrientation();
+  document.body.classList.remove('playing');
+  match.table.clearAll();
+  match.onEmote = null;
+  match.onConcede = null;
+  document.querySelector('[data-k="end"]')?.classList.remove('on');
+  playMusic('menu');
+}
+
 function leaveMatch() {
+  if (emCampanha) {
+    encerraCampanha();
+    hideOverlay();
+    return;
+  }
   coach?.stop();
   coach = null;
   if (match.over && match.e) {
@@ -139,6 +164,20 @@ function leaveMatch() {
   playMusic('menu');
 }
 match.onExit = leaveMatch;
+
+// Campanha: telas próprias no #overlay; as missões rodam no mesmo motor e na mesma mesa.
+initCampanha({
+  versus,
+  enterMatch,
+  encerra: encerraCampanha,
+  match,
+  showOverlay,
+  hideOverlay,
+  sair: () => {
+    menus.show('home');
+    playMusic('menu');
+  },
+});
 
 // ------------------------------------------------------------------ modos
 
@@ -208,6 +247,7 @@ async function startAI(deck: string, oppDeck: string, levelKey: 'facil' | 'norma
 }
 
 function startOnline(m: StartMode) {
+  if (m.kind === 'campanha') return;
   const name = menus.p.name;
   const isHost = m.kind === 'host';
   const code = isHost ? newCode() : (m as { code: string }).code;
@@ -270,6 +310,7 @@ const RANK_WAIT_MS = 60000;
 const RLAST = 'wl-ranked-last';
 
 function startRanked(m: StartMode) {
+  if (m.kind === 'campanha') return;
   rankedMatch = true;
   const name = menus.p.name;
   const box = showOverlay(`<div class="lobby">
@@ -352,6 +393,7 @@ function startRanked(m: StartMode) {
 menus.onStart = (m) => {
   if (m.kind === 'ranked') startRanked(m);
   else if (m.kind === 'ai') void startAI(m.deck, m.oppDeck, m.level, m.training);
+  else if (m.kind === 'campanha') fluxoCampanha();
   else startOnline(m);
 };
 
@@ -361,6 +403,7 @@ window.__wl = { match, menus, start: (m) => menus.onStart?.(m) };
 // Na mesa, sem nada aberto, abre as Opções em vez de sair do jogo. Devolve false para o app sair.
 (window as unknown as { __wlBack: () => boolean }).__wlBack = () => {
   if (document.body.classList.contains('playing')) return match.back();
+  if (voltarCampanha()) return true;
   return menus.closeTop();
 };
 

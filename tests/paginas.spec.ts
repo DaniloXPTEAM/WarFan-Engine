@@ -138,7 +138,7 @@ test('Decks: copiar a lista e importar de volta', async ({ page, erros }) => {
   expect(lista).toContain('Warlord: Memoriam [038]');
   await page.click('.mbox.lista .mclose');
   await page.click('[data-importar]');
-  await page.fill('.mbox.lista textarea', lista.replace('# Forjas Anãs', '# Importado no teste'));
+  await page.fill('.mbox.lista textarea', lista.replace('# Clãs das Forjas', '# Importado no teste'));
   await page.click('[data-ler]');
   await page.click('[data-save]');
   const meus = await page.evaluate(() => JSON.parse(localStorage.getItem('wl-decks')!));
@@ -169,9 +169,9 @@ test('Lore: páginas ligadas, Voltar e busca de personagem', async ({ page, erro
   await expect(page.locator('.pg-head h1')).toHaveText('Annetta Yscar');
   // o Voltar do celular sobe uma página de cada vez, sem cair no Início
   expect(await page.evaluate(() => (window as any).__wlBack())).toBe(true);
-  await expect(page.locator('.pg-head h1')).toHaveText('Reinos Livres');
+  await expect(page.locator('.pg-head h1')).toHaveText('Aldeias de Lumeira');
   await page.click('.tabs [data-tab="lore"]');
-  await expect(page.locator('.pg-head h1')).toHaveText('As Accordlands');
+  await expect(page.locator('.pg-head h1')).toHaveText('Ártia');
 
   await abrir(page, 'lore/personagens');
   await page.fill('.lq', 'annetta');

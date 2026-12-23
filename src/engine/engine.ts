@@ -76,10 +76,13 @@ export interface EngineOptions {
   teams?: number[];
   maxTurns?: number;
   names?: string[];
+  /** Bônus fixo na iniciativa, por assento (a abordagem escolhida numa missão da campanha). */
+  initiativeBonus?: number[];
 }
 
 export class Engine {
   s: State;
+  private initBonus: number[] = [];
   /** De onde vem a próxima carta de ação: 'scribe' (Escriba) ou 'discard' (Lord Barrow). */
   castFrom: 'hand' | 'scribe' | 'discard' = 'hand';
   /** A magia em andamento foi cancelada (Avenger): golpes seguintes dela não acontecem. */
@@ -121,6 +124,7 @@ export class Engine {
     this.io = io;
     this.rng = opts.rng ?? Math.random;
     this.maxTurns = opts.maxTurns ?? 999;
+    this.initBonus = opts.initiativeBonus ?? [];
     const names = opts.names ?? decks.map((_, i) => `Jogador ${i + 1}`);
     this.s = {
       players: decks.map((d, i) => ({ ...this.makePlayer(d, names[i], i), team: opts.teams?.[i] ?? i })),
@@ -999,7 +1003,7 @@ export class Engine {
     const rounds: number[][] = [];
     let winner = -1;
     while (winner < 0) {
-      const roll = this.s.players.map((pl) => (pl.out ? 0 : this.d20()));
+      const roll = this.s.players.map((pl, i) => (pl.out ? 0 : this.d20() + (this.initBonus[i] ?? 0)));
       rounds.push(roll);
       const best = Math.max(...roll);
       if (roll.filter((v) => v === best).length > 1) continue;
@@ -1008,7 +1012,7 @@ export class Engine {
     this.s.initiative = winner;
     this.initRolls = [...rounds[rounds.length - 1]];
     this.log(`Iniciativa: ${this.s.players[winner].name} começa.`);
-    await this.emit({ t: 'initiative', rolls: rounds, winner });
+    await this.emit({ t: 'initiative', rolls: rounds, winner, ...(this.initBonus.some(Boolean) ? { bonus: this.initBonus } : {}) });
     await NV.afterInitiative(this);
     await SN.afterInitiative(this);
     MD.afterInitiative(this);

@@ -641,7 +641,7 @@ export class Table {
       lc.width = 320;
       lc.height = 80;
       const lg = lc.getContext('2d')!;
-      lg.font = 'bold 44px Georgia, serif';
+      lg.font = 'bold 44px Oxanium, sans-serif';
       lg.textAlign = 'right';
       lg.textBaseline = 'middle';
       lg.fillStyle = 'rgba(0,0,0,0.6)';
@@ -1310,7 +1310,7 @@ export class Table {
         const cx = (i % 5) * 204.8 + 102.4;
         const cy = Math.floor(i / 5) * 256 + 150;
         g.fillStyle = '#1a1008';
-        g.font = 'bold 84px Georgia, serif';
+        g.font = 'bold 84px Oxanium, sans-serif';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.fillText(String(i + 1), cx, cy);
@@ -1341,7 +1341,7 @@ export class Table {
       g.fillStyle = '#000';
       g.fillRect(0, 0, 1024, 1024);
       g.fillStyle = '#fff';
-      g.font = 'bold 84px Georgia, serif';
+      g.font = 'bold 84px Oxanium, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       for (let i = 0; i < 20; i++) {

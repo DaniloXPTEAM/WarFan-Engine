@@ -9,6 +9,7 @@ import { PASSOS_DO_TREINO } from './coach.ts';
 import { portraitStyle } from '../view/assets.ts';
 import { FACOES, imgFolio } from './boosters.ts';
 import { icone } from './icones.ts';
+import { temCampanha } from '../campanha/config.ts';
 import { guiaDeRegras, idDaRegra } from './regras.ts';
 import type { Icone } from './icones.ts';
 
@@ -37,7 +38,7 @@ const PAI: Record<string, string> = { store: 'packs', mastery: 'profile', achiev
 export function barra(o: { aba: string; ouro: number; gemas: number; avisos: number; avatar: string }): string {
   const on = PAI[o.aba] ?? o.aba;
   return `<header class="topbar site">
-    <button class="brand" data-go="home" aria-label="Início"><img src="marca/logo.webp" alt=""><span>Warlord <em>Mesa</em></span></button>
+    <button class="brand" data-go="home" aria-label="Início"><img src="marca/logo.webp" alt=""><span>Ártia</span></button>
     <nav class="tabs">${MENU.map((m) => `<button ${m.tab ? `data-tab="${m.tab}"` : `data-go="${m.go}"`} class="${m.tab === on ? 'on' : ''}" aria-label="${m.nome}">${icone(m.ic)}<span>${m.nome}</span></button>`).join('')}</nav>
     <div class="wallet">
       <span class="cur" title="Ouro"><img src="marca/moeda.svg" alt="Ouro">${num(o.ouro)}</span>
@@ -53,8 +54,8 @@ export function barra(o: { aba: string; ouro: number; gemas: number; avisos: num
 // ------------------------------------------------------------------ peças de página
 
 export const RODAPE = `<footer class="pg-foot">
-  <p>Warlord: Saga of the Storm é © e ™ <a href="https://www.warlordsots.com/" target="_blank" rel="noopener">Kingswood Games</a>. Warlord Mesa é um projeto de fãs, sem afiliação com a Kingswood.</p>
-  <p>Ícones de Lorc, Delapouite, Sbed, Faithtoken e Skoll (<a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>). Ilustrações das páginas geradas por IA para este projeto.</p>
+  <p>Ártia é um mundo criado para este projeto. As cartas e as regras ainda são as de Warlord: Saga of the Storm, © e ™ <a href="https://www.warlordsots.com/" target="_blank" rel="noopener">Kingswood Games</a>. Projeto de fãs, sem afiliação com a Kingswood.</p>
+  <p>Ícones de Lorc, Delapouite, Sbed, Faithtoken e Skoll (<a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>). Ilustrações de Ártia geradas por IA para este projeto.</p>
 </footer>`;
 
 /** Fundo de cabeçalho com uma das artes em public/ui. */
@@ -263,6 +264,7 @@ export function paginaJogar(o: { deck: string; opp: string; nivel: string; forma
       secao(
         'Mais formas de jogar',
         `<div class="tiles">
+          ${temCampanha() ? bloco({ ic: 'mapa', titulo: 'Campanha', texto: 'A Vila Ameaçada · Capítulo 1', attr: 'data-go="campanha"' }) : ''}
           ${bloco({ ic: 'podio', titulo: 'Ranked', texto: 'Ache um adversário · vitória +50, derrota +20 de ouro', attr: 'data-ev="ranked"' })}
           ${bloco({ ic: 'treino', titulo: 'Tutorial', texto: 'Treino guiado e vídeos', attr: 'data-tab="tutorial"' })}
           ${bloco({ ic: 'espelho', titulo: 'Espelho', texto: 'Seu deck contra ele mesmo', attr: 'data-ev="mirror"' })}

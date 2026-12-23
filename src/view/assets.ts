@@ -93,7 +93,7 @@ let sleeveId: string | null = null;
 export let backVersion = 0;
 /** Protetores com desenho próprio (public/ui/protetor-*.webp), além dos rostos de Warlord. */
 export const PROTETORES: { id: string; nome: string }[] = [
-  { id: 'protetor-tempestade', nome: 'Tempestade' },
+  { id: 'protetor-tempestade', nome: 'Crepúsculo' },
   { id: 'protetor-forja', nome: 'Forja' },
 ];
 /** Imagem de um verso com desenho pronto (o padrão ou um protetor); null se a capa é um rosto. */
@@ -178,15 +178,15 @@ function paintBack(v: Verso, id: string | null): void {
     g.fill();
   }
   g.fillStyle = gold;
-  g.font = 'bold 120px Georgia, serif';
+  g.font = 'bold 120px Oxanium, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText('W', 0, 8);
+  g.fillText('Á', 0, 8);
   g.restore();
   g.fillStyle = '#e9c97a';
-  g.font = 'bold 34px Georgia, serif';
+  g.font = 'bold 34px Oxanium, sans-serif';
   g.textAlign = 'center';
-  g.fillText('WARLORD', W / 2, H - 70);
+  g.fillText('ÁRTIA', W / 2, H - 70);
   // o desenho acima é só o provisório, até a imagem chegar
   backVersion++;
   const pronto = versoProprio(id);
@@ -216,7 +216,7 @@ function paintBack(v: Verso, id: string | null): void {
       g.stroke();
     }
     g.fillStyle = '#e9c97a';
-    g.font = 'bold 34px Georgia, serif';
+    g.font = 'bold 34px Oxanium, sans-serif';
     g.textAlign = 'center';
     g.fillText('WARLORD', W / 2, pronto ? H - 62 : H - 52);
     backVersion++;
@@ -225,9 +225,9 @@ function paintBack(v: Verso, id: string | null): void {
 }
 
 /**
- * Fundo da mesa: a imagem escolhida pelo usuário (public/mesa/fundo.webp, madeira com batalha
- * gravada, como o tapete do vídeo de guia rápido). Cobre a mesa sem deformar; levemente
- * escurecida no meio para as cartas se destacarem. Enquanto carrega, fica um marrom escuro.
+ * Fundo da mesa (public/mesa/fundo.webp): laje de pedra de Ártia com um anel antigo gravado.
+ * Cobre a mesa sem deformar; levemente escurecida no meio para as cartas se destacarem.
+ * Enquanto carrega, fica um azul muito escuro.
  */
 export function tableTexture(): THREE.Texture {
   const c = document.createElement('canvas');
@@ -236,7 +236,7 @@ export function tableTexture(): THREE.Texture {
   const g = c.getContext('2d')!;
   const W = c.width;
   const H = c.height;
-  g.fillStyle = '#2a1a10';
+  g.fillStyle = '#171a28';
   g.fillRect(0, 0, W, H);
   const tex = tune(new THREE.CanvasTexture(c));
   void loadImage('mesa/fundo.webp').then((im) => {
@@ -246,11 +246,11 @@ export function tableTexture(): THREE.Texture {
     const dh = im.naturalHeight * sc;
     g.drawImage(im, (W - dw) / 2, (H - dh) / 2, dw, dh);
     // contraste como no vídeo: fundo apagado, cartas saltando por cima
-    g.fillStyle = 'rgba(8,4,2,0.32)';
+    g.fillStyle = 'rgba(8,6,18,0.1)';
     g.fillRect(0, 0, W, H);
     const mid = g.createRadialGradient(W * 0.46, H * 0.5, H * 0.05, W * 0.46, H * 0.5, H * 0.75);
-    mid.addColorStop(0, 'rgba(8,4,2,0.4)');
-    mid.addColorStop(1, 'rgba(8,4,2,0)');
+    mid.addColorStop(0, 'rgba(8,6,18,0.22)');
+    mid.addColorStop(1, 'rgba(8,6,18,0)');
     g.fillStyle = mid;
     g.fillRect(0, 0, W, H);
     tex.needsUpdate = true;
@@ -336,7 +336,7 @@ export function drop(g: CanvasRenderingContext2D, x: number, y: number, s: numbe
   g.restore();
 }
 
-function fitText(g: CanvasRenderingContext2D, text: string, maxW: number, size: number, font = 'Georgia, serif', weight = 'bold'): void {
+function fitText(g: CanvasRenderingContext2D, text: string, maxW: number, size: number, font = 'Oxanium, sans-serif', weight = 'bold'): void {
   let s = size;
   do {
     g.font = `${weight} ${s}px ${font}`;
@@ -355,7 +355,7 @@ function badge(g: CanvasRenderingContext2D, cx: number, cy: number, w: number, h
   g.fillStyle = '#fff';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  fitText(g, txt, w - 10, Math.round(h * 0.72), 'Georgia, serif');
+  fitText(g, txt, w - 10, Math.round(h * 0.72), 'Oxanium, sans-serif');
   g.fillText(txt, cx, cy + 2);
   g.restore();
 }
@@ -432,7 +432,7 @@ export function drawTile(canvas: HTMLCanvasElement, e: Engine, u: Unit, opts: { 
     g.fill();
     g.stroke();
     g.fillStyle = '#e6f3ff';
-    g.font = 'bold 34px Georgia, serif';
+    g.font = 'bold 34px Oxanium, sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText('◆ ' + cargas, W / 2, 536);
