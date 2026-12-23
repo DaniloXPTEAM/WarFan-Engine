@@ -38,13 +38,13 @@ export function telaGuilda(
   acoes: { onVoltar: () => void; grava: () => void; onSideQuests?: () => void },
 ): void {
   const desbloqueada = !!save.m3Completed;
-  const noDeck = new Set([
-    'joana', 'campanha-heroi',
-    ...(save.companheiro ? [save.companheiro] : []),
-    ...save.extra,
-  ]);
-
   const render = (aviso?: string, comprado?: string) => {
+    // montado a cada tela: a carta recém-comprada não pode ser sorteada de novo
+    const noDeck = new Set([
+      'joana', 'campanha-heroi',
+      ...(save.companheiro ? [save.companheiro] : []),
+      ...save.extra,
+    ]);
     if (!desbloqueada) {
       mostra(`
         <div class="cAMP cAMP-center">

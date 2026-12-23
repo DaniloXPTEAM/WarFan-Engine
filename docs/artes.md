@@ -28,10 +28,12 @@ O resultado (`public/cartas/`, `public/cartas/m/` e `public/arte/`) vai no git, 
 antiga. Para pintar mais cartas: gerar uma cena larga (16:9) com duas ou três figuras bem separadas,
 salvar em `arte-fonte/pinturas/`, acrescentar as cartas no manifesto e rodar o script.
 
-Já pintadas: 56 das 663 cartas do jogo e as 32 da campanha. Estão completos os baralhos iniciais das
-Forjas e da Ferrugem (Nothrog). Fora deles há o Lord Barrow (061), os inimigos da campanha e as nove
-candidatas a Carta do Destino (098, FEL15, X102, X130, X257, X259, X261, X262, X297), que são recortes
-de pinturas que já existiam. Várias pinturas servem a mais de uma carta.
+Já pintadas: 85 das 663 cartas do jogo (77 das 386 que aparecem nos decks) e as 32 da campanha. Estão
+completos os baralhos iniciais das Forjas e da Ferrugem (Nothrog) e todas as cartas que a campanha
+pode mostrar: inimigos, loja, ferreiro, guilda, secundárias e as nove candidatas a Carta do Destino
+(098, FEL15, X102, X130, X257, X259, X261, X262, X297). As candidatas e o Riding Horse (349) são
+recortes de pinturas feitas para outras cartas, até ganharem a sua. Várias pinturas servem a mais de
+uma carta.
 
 Cada pedido terminava com `Masterpiece premium fantasy card-game key art, highly detailed painterly
 digital illustration, dramatic lighting, rich color. No text, no letters, no logos, no frame, no
@@ -58,6 +60,17 @@ border.` e descrevia a cena:
 | `campanha-companheiros` | arqueira, rastreador de espada e escudo e caçador com lança |
 | `campanha-chefes` | elfo de manto, pirata com um raio na mão e orquisa de duas lâminas |
 | `campanha-tropas` | autômato com martelo, guardiã de manto azul e jovem mago com um dragão de névoa |
+| `aldeia-vigias` | noviça cantora com lanterna, vigia com corneta de escuta e jovem metade loba |
+| `matilha` | lobisomem bárbaro, anciã loba e caçador lobo agachado |
+| `videntes` | tático com um mapa de luz, vidente vendada com um orbe e bufão de fogo |
+| `contratados` | cavaleira com lança e escudo, atiradora de besta e engenheiro de relíquias |
+| `ilusionistas` | ilusionista com duas cópias, ilusionista de fitas violeta e velho com um espelho |
+| `corvo` | moça com um corvo, bruxa verde e um ser de vidro e estrelas |
+| `automato` | autômato da guilda, torre de arqueiros e exilado na estrada |
+| `equipamentos` | adaga, porrete com bobina de cobre e cota de escamas numa oficina |
+| `reliquias-vau` | diário com um selo violeta e anel de pedra azul nas ruínas do vau |
+
+`equipamentos-adaga` é o trecho da adaga de `equipamentos`, com o fundo completado nas laterais.
 
 Em `arte-fonte/pinturas/campanha/` ficam as artes que vieram com a campanha (do projeto no Drive):
 Joana, Silas, o capanga, a faca de trabalho, as sucatas, a viajante e Elvira.
