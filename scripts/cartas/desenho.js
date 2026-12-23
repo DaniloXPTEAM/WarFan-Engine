@@ -142,11 +142,13 @@ function duasLinhas(g, texto, larg) {
   return { linhas: melhor.filter(Boolean), larg: custo };
 }
 
-const CHAVE = /^(Reação Limitada|Reação de Gastar|Reação|Ordem Limitada|Ordem de Gastar|Ordem Épica|Ordem)\b/;
+// Algumas vêm com o momento na frente ("Daybreak - Reação:").
+const MOMENTO = '(?:(?:Daybreak|Nightfall|Amanhecer|Anoitecer) - )?';
+const CHAVE = new RegExp(`^${MOMENTO}(Reação Limitada|Reação de Gastar|Reação|Ordem Limitada|Ordem de Gastar|Ordem Épica|Ordem)\\b`);
 
 /** Divide o texto de regras em parágrafos (um por Ordem/Reação) e marca a palavra-chave em negrito. */
 function paragrafos(texto) {
-  const partes = texto.split(/(?<=[.!?]["”']?)\s+(?=(?:Reação|Ordem)\b[^.]{0,40}?:)/);
+  const partes = texto.split(new RegExp(`(?<=[.!?]["”']?)\\s+(?=${MOMENTO}(?:Reação|Ordem)\\b[^.]{0,40}?:)`));
   return partes.map((p) => {
     const palavras = p.split(/\s+/).filter(Boolean).map((t) => ({ t, b: false }));
     if (CHAVE.test(p)) {
