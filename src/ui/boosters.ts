@@ -1,20 +1,20 @@
 // Pacotes (boosters) por facção e a animação de abertura no estilo do Magic: Arena:
 // o pacote balança, a parte de cima rasga e voa, um clarão sai, as cartas são distribuídas viradas para baixo
-// e cada uma vira com um toque (as raras ganham brilho dourado). Sem arte oficial de booster: o pacote é
-// desenhado em CSS com o emblema e a cor da facção (public/faccoes).
+// e cada uma vira com um toque (as raras ganham brilho dourado). O pacote usa uma arte nossa por
+// facção (não é a embalagem oficial), com o emblema da facção na fita.
 
 import { CARDS, cardImageSmall } from '../engine/cards.ts';
 import type { CardDef, Faction } from '../engine/cards.ts';
 import { sfx } from '../audio.ts';
 
-export const FACOES: { k: Faction; nome: string; emb: string; cor: string; cor2: string }[] = [
-  { k: 'nothrog', nome: 'Legiões Nothrog', emb: '154', cor: '#c4411f', cor2: '#5a1408' },
-  { k: 'forges', nome: 'Forjas Anãs', emb: '038', cor: '#d19a35', cor2: '#5a3a0a' },
-  { k: 'deverenian', nome: 'Império Deveren', emb: '006', cor: '#b3283a', cor2: '#4a0d17' },
-  { k: 'mercenary', nome: 'Guildas Mercenárias', emb: '098', cor: '#4f7cb5', cor2: '#122a4a' },
-  { k: 'freekingdoms', nome: 'Reinos Livres', emb: '075', cor: '#3f9b66', cor2: '#0f3a24' },
-  { k: 'elves', nome: 'Elfos', emb: '061', cor: '#7a55c2', cor2: '#2a1650' },
-  { k: 'chosen', nome: 'The Chosen', emb: 'chosen', cor: '#6b3f9a', cor2: '#1e0d33' },
+export const FACOES: { k: Faction; nome: string; emb: string; cor: string; cor2: string; lema: string }[] = [
+  { k: 'nothrog', nome: 'Legiões da Ferrugem', emb: '154', cor: '#c4411f', cor2: '#5a1408', lema: 'Clãs de guerra que desmontam máquinas antigas para fazer armas e aríetes. Nada que enferruja se perde.' },
+  { k: 'forges', nome: 'Clãs das Forjas', emb: '038', cor: '#d19a35', cor2: '#5a3a0a', lema: 'Artífices anões que martelam relíquias até elas obedecerem. Às vezes obedecem.' },
+  { k: 'deverenian', nome: 'Império de Aurivale', emb: '006', cor: '#b3283a', cor2: '#4a0d17', lema: 'A cidade branca governa em nome de videntes que leem máquinas antigas como se fossem profecias.' },
+  { k: 'mercenary', nome: 'Guildas da Sucata', emb: '098', cor: '#4f7cb5', cor2: '#122a4a', lema: 'Catadores que vendem o que acham nas ruínas. Arma, remédio ou bomba: o preço é o mesmo.' },
+  { k: 'freekingdoms', nome: 'Aldeias de Lumeira', emb: '075', cor: '#3f9b66', cor2: '#0f3a24', lema: 'Aldeias livres onde a mata engoliu as ruínas, e os guardiões carregam a luz que nasce delas.' },
+  { k: 'elves', nome: 'Corte do Crepúsculo', emb: '061', cor: '#7a55c2', cor2: '#2a1650', lema: 'Uma corte que ainda lembra o mundo anterior e não deixa que os mortos parem de trabalhar.' },
+  { k: 'chosen', nome: 'Voz Enterrada', emb: 'chosen', cor: '#a0196f', cor2: '#2a0a22', lema: 'Um culto que escuta uma máquina soterrada. Ela responde, e esse é o problema.' },
 ];
 export const PRECO_PACOTE = 1000;
 
@@ -69,14 +69,10 @@ export function sortearPacote(k: Faction): CardDef[] {
   return out.sort(() => Math.random() - 0.5);
 }
 
-/** O pacote: arte real do booster (arqueira ou anão) com a fita da facção no lugar do nome do Warlord. */
-const ANAO = new Set<string>(['forges', 'nothrog', 'deverenian']);
-const MATIZ: Record<string, number> = { nothrog: 0, forges: 0, deverenian: 0, mercenary: 0, freekingdoms: 0, elves: 0, chosen: 0 };
+/** O pacote: a arte da facção (public/ui/pacote-*.webp) com a fita do nome por cima. */
 export function pacoteHtml(f: (typeof FACOES)[number], extra = ''): string {
-  const anao = ANAO.has(f.k);
-  const img = anao ? 'boosters/pack-anao.png' : 'boosters/pack-arqueira.png';
-  return `<div class="pkbox ${anao ? 'anao' : 'arq'} ${extra}" style="--c:${f.cor};--c2:${f.cor2};--hue:${MATIZ[f.k] ?? 0}deg">
-    <img class="pkimg" src="${img}" alt="" draggable="false"><i class="pkfoil"></i>
+  return `<div class="pkbox ${extra}" style="--c:${f.cor};--c2:${f.cor2}">
+    <img class="pkimg" src="ui/pacote-${f.k}.webp" alt="" draggable="false"><i class="pkfoil"></i>
     <div class="pkfita"><img src="faccoes/${f.emb}.webp" alt=""><b>${f.nome}</b></div>
   </div>`;
 }
@@ -162,7 +158,7 @@ export function abrirPacote(host: HTMLElement, f: (typeof FACOES)[number], onZoo
         .map((c, i) => {
           const r = raridade(c);
           const fo = foils.has(c.id);
-          return `<button class="pk-card ${r === 'rara' ? 'rara' : ''} ${fo ? 'foil' : ''}" style="--i:${i}" data-id="${c.id}" aria-label="Carta ${i + 1}"><span class="pk-in"><span class="pk-back"></span><span class="pk-front">${imgFolio(c.id, fo)}</span></span><em>${r === 'rara' ? `<i>★</i>${fo ? 'Folio' : 'Rara'}<i>★</i>` : ''}</em></button>`;
+          return `<button class="pk-card ${r === 'rara' ? 'rara' : ''} ${fo ? 'foil' : ''}" style="--i:${i}" data-id="${c.id}" aria-label="Carta ${i + 1}"><span class="pk-in"><span class="pk-back" style="background-image:url(ui/verso.webp)"></span><span class="pk-front">${imgFolio(c.id, fo)}</span></span><em>${r === 'rara' ? `<i>★</i>${fo ? 'Folio' : 'Rara'}<i>★</i>` : ''}</em></button>`;
         })
         .join('');
       cards.querySelectorAll<HTMLElement>('.pk-card').forEach((c) =>

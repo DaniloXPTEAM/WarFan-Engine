@@ -18,7 +18,7 @@ export function volumeHtml(): string {
     <h4 class="optsec">Tela</h4>
     <div class="txtrow"><span>Tamanho do texto</span><div class="seg">${sizes.map(([k, n]) => `<button data-txt="${k}" class="${String(t) === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
     <div class="txtrow"><span>Mesa da partida</span><div class="seg">${[['landscape', 'Deitada'], ['portrait', 'Em pé (cartas maiores)']].map(([k, n]) => `<button data-orient="${k}" class="${(localStorage.getItem('wl-orient') || 'landscape') === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
-    <div class="txtrow"><span>Fundo da mesa</span><div class="seg">${[['mesa', 'Gravura de batalha'], ['warlord', 'Fundo do Warlord']].map(([k, n]) => `<button data-fundo="${k}" class="${(localStorage.getItem('wl-fundo') || 'mesa') === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+    <div class="txtrow"><span>Fundo da mesa</span><div class="seg">${[['mesa', 'Pedra de Ártia'], ['warlord', 'Fundo do Warlord']].map(([k, n]) => `<button data-fundo="${k}" class="${(localStorage.getItem('wl-fundo') || 'mesa') === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
     <h4 class="optsec">Dados</h4>
     <div class="txtrow"><span>Cor dos seus dados</span><div class="seg dicecols">${DICE_COLORS.map((c) => `<button data-dice="${c.key}" class="${diceColor().key === c.key ? 'on' : ''}" title="${c.name}"><i style="background:${c.css}"></i>${c.name}</button>`).join('')}</div></div></div>`;
 }

@@ -1,0 +1,1903 @@
+{
+  "meta": {
+    "nome": "Ártia — Campanha",
+    "capitulo": "Capítulo 1 — A Vila Ameaçada",
+    "versao": "2.0-ciclo2",
+    "data": "2026-12-20",
+    "saveKey": "warlord-campanha-v1",
+    "fonte": "Campanha_Capitulo_1_A_Vila_Ameacada.pdf (GDD 7 páginas) + decisões travadas do usuário",
+    "notas_de_id": "No contrato de exemplo você usou 'carroca'; aqui o id é 'carts'. 'investir' = seu 'charge'. Ids de nós: m2-trilha, m2-animais, m2-abrigo, m2-bloqueado, m2-acampamento."
+  },
+  "criacao": {
+    "passos": [
+      "nome do herói",
+      "raça",
+      "classe",
+      "atributo destaque",
+      "marca/origem",
+      "alinhamento",
+      "caminho (motivação)",
+      "retrato + skill inicial (após revelar a Carta do Destino)"
+    ],
+    "racas": [
+      {
+        "id": "humano",
+        "nome": "Humano",
+        "faccao": "Aldeias de Lumeira",
+        "descricao": "Do povo das grandes rotas. Nenhum reino os reclama; nenhuma ruína os reivindica."
+      },
+      {
+        "id": "dhalir",
+        "nome": "Dhalir",
+        "faccao": "Povos do Vau",
+        "descricao": "Descendentes dos que sobreviveram sob as ruínas. Carregam ossos leves e memória pesada."
+      },
+      {
+        "id": "selvano",
+        "nome": "Selvano",
+        "faccao": "Livres da Mata",
+        "descricao": "Nascidos sob a copa da serra. Enxergam trilhas onde os mapas só veem névoa."
+      }
+    ],
+    "classes": [
+      {
+        "id": "guerreiro",
+        "nome": "Guerreiro",
+        "subtitulo": "Aço, ossos e teimosia.",
+        "base": {
+          "hp": 3,
+          "ca": 11,
+          "atk": [
+            1
+          ]
+        },
+        "skills": [
+          "powerattack",
+          "riposte"
+        ],
+        "traco": {
+          "nome": "Casca de Ferro",
+          "efeito_em_uma_frase": "Ignore the first wound of each combat while you have 1 or more HP."
+        }
+      },
+      {
+        "id": "patrulheiro",
+        "nome": "Patrulheiro",
+        "subtitulo": "Quem anda a trilha nunca se perde.",
+        "base": {
+          "hp": 2,
+          "ca": 12,
+          "atk": [
+            1
+          ],
+          "atk_distancia": 2
+        },
+        "skills": [
+          "stealth",
+          "marksmanship"
+        ],
+        "traco": {
+          "nome": "Olho de Águia",
+          "efeito_em_uma_frase": "Ranged attacks against enemies in the front row ignore partial cover."
+        }
+      },
+      {
+        "id": "devoto",
+        "nome": "Devoto",
+        "subtitulo": "A prece mais antiga ainda funciona.",
+        "base": {
+          "hp": 2,
+          "ca": 11,
+          "atk": [
+            0
+          ]
+        },
+        "skills": [
+          "medicine",
+          "riposte"
+        ],
+        "traco": {
+          "nome": "Mãos que Restauram",
+          "efeito_em_uma_frase": "Medicine can be used even while exhausted."
+        }
+      }
+    ],
+    "alinhamento": {
+      "Good": "Bom",
+      "Evil": "Ímpio",
+      "Neutro": "Neutro"
+    },
+    "skills": [
+      {
+        "id": "powerattack",
+        "nome": "Ataque Poderoso",
+        "pt": "Reação: antes de um golpe melee, role d20 + HAB contra CD 20. Em sucesso, o golpe causa +1 ferimento.",
+        "en": "Reaction: before a melee strike, roll d20 + skill vs DC 20. On success, that strike deals +1 wound."
+      },
+      {
+        "id": "riposte",
+        "nome": "Contra-ataque",
+        "pt": "Reação: após ser alvo de um golpe melee, role d20 + HAB contra CD 20. Em sucesso, cause 1 ferimento no atacante.",
+        "en": "Reaction: after being targeted by a melee strike, roll d20 + skill vs DC 20. On success, deal 1 wound to the attacker."
+      },
+      {
+        "id": "stealth",
+        "nome": "Furtividade",
+        "pt": "Reação: após ser alvo de um golpe, role d20 + HAB contra CD 20. Em sucesso, cancele o golpe.",
+        "en": "Reaction: after being targeted by a strike, roll d20 + skill vs DC 20. On success, cancel the strike."
+      },
+      {
+        "id": "marksmanship",
+        "nome": "Pontaria",
+        "pt": "Reação: antes de um ataque à distância, role d20 + HAB contra CD 20. Em sucesso, ganhe +5 no ataque.",
+        "en": "Reaction: before a ranged attack, roll d20 + skill vs DC 20. On success, gain +5 to that attack."
+      },
+      {
+        "id": "medicine",
+        "nome": "Medicina",
+        "pt": "Order: uma vez por turno, remova 1 ferimento de um personagem na sua fileira. Não Gasta a carta.",
+        "en": "Order: once per turn, remove 1 wound from a character in your row. Does not exhaust."
+      }
+    ],
+    "heroi": {
+      "rank_up": "troca de carta de Warlord (decisão do usuário)",
+      "escada_de_rank": {
+        "regra": "Rank N = carta de Warlord com os stats base da classe + (N-1) em HP e no ataque melee principal. Referência do nosso rankUpHero: +1 HP e +1 ATK por Rank.",
+        "exemplo_guerreiro": [
+          {
+            "rank": 1,
+            "hp": 3,
+            "ca": 11,
+            "atk": [
+              1
+            ]
+          },
+          {
+            "rank": 2,
+            "hp": 4,
+            "ca": 11,
+            "atk": [
+              2
+            ]
+          },
+          {
+            "rank": 3,
+            "hp": 5,
+            "ca": 11,
+            "atk": [
+              3
+            ]
+          },
+          {
+            "rank": 4,
+            "hp": 6,
+            "ca": 11,
+            "atk": [
+              4
+            ]
+          },
+          {
+            "rank": 5,
+            "hp": 7,
+            "ca": 11,
+            "atk": [
+              5
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "destino": {
+    "tipo": "heroi-protagonista",
+    "regra": "A carta sorteada no quiz É o herói/protagonista. Em combate vai sempre para a mesa (exército inicial); nunca fica na mão.",
+    "sorteio": {
+      "filtros_do_quiz": [
+        "raça",
+        "classe",
+        "alinhamento",
+        "nível 1"
+      ],
+      "no_jogo_integrado": "sortear do banco CARDS com os mesmos filtros — a imagem vem do banco local (sem CORS)",
+      "fallback": "raça → classe → alinhamento → nível 1, em cadeia, com placar honesto x/4 exibido",
+      "reroll": "'Outra carta' = novo sorteio excluindo os já vistos (sem repetição)",
+      "nota_nivel": "O filtro original é nível 1 (catálogo Oracle). Se o Warlord do motor exigir nível 5, ajuste o filtro de nível na integração — a lógica de fallback é a mesma.",
+      "filtros_traits": [
+        "Monster",
+        "Undead"
+      ],
+      "nota_traits": "Warlords com traço Monster ou Undead são descartados do sorteio (não fazem sentido como Warlord de campanha)."
+    }
+  },
+  "progressao": [
+    {
+      "rank": 1,
+      "titulo": "Pessoa comum",
+      "apos": null
+    },
+    {
+      "rank": 2,
+      "apos": "m1",
+      "titulo": "O Primeiro Confronto",
+      "ganho": "+1 HP · +1 ATK (troca de carta de Warlord)"
+    },
+    {
+      "rank": 3,
+      "apos": "m2",
+      "titulo": "O Amigo Desaparecido",
+      "ganho": "+1 HP · +1 ATK"
+    },
+    {
+      "rank": 4,
+      "apos": "m3",
+      "titulo": "O Acampamento dos Ladrões",
+      "ganho": "+1 HP · +1 ATK"
+    },
+    {
+      "rank": 5,
+      "apos": "m4",
+      "titulo": "A Defesa da Vila",
+      "ganho": "+1 HP · +1 ATK — deck com 20+ cartas reais (critério do Capítulo 1)"
+    }
+  ],
+  "guilda": {
+    "desbloqueio": "m3",
+    "nome": "Guilda da Sucata — O Baluarte",
+    "faccao_do_catalogo": "Mercenary",
+    "faixa_de_nivel": "1–3",
+    "contratos": [
+      {
+        "rank": 1,
+        "ouro": 15,
+        "nivel_da_carta": 1
+      },
+      {
+        "rank": 2,
+        "ouro": 30,
+        "nivel_da_carta": 2
+      },
+      {
+        "rank": 3,
+        "ouro": 60,
+        "nivel_da_carta": 3
+      }
+    ],
+    "aviso_porta": "Ladinos de verdade, preço fechado. Rank 1, Rank 2 ou Rank 3 — o contrato dura até o fim da crise.",
+    "cartas_filtro": {
+      "faccao": "mercenary",
+      "tipo": "character",
+      "niveis": {
+        "15": 1,
+        "30": 2,
+        "60": 3
+      },
+      "exclui_traits": [
+        "Monster",
+        "Undead"
+      ],
+      "exclui": [
+        "warlord",
+        "token",
+        "unique"
+      ],
+      "origem": "banco real CARDS — nenhuma carta nova"
+    },
+    "textos": {
+      "porta": "Ladinos de verdade, preço fechado. Rank 1, Rank 2 ou Rank 3 — o contrato dura até o fim da crise.",
+      "trava": "A Guilda da Sucata abre depois da Missão 3.",
+      "comprado": "Contrato assinado. A carta entra no seu deck da campanha.",
+      "sem_ouro": "Ouro insuficiente para este contrato.",
+      "esgotado": "Nenhuma carta disponível neste nível."
+    }
+  },
+  "exploracao": {
+    "teste": "d20 + HAB (bônus de habilidade da classe) vs CD do nó",
+    "nat20": "sucesso automático",
+    "nat1": "falha automática",
+    "falha": "retry sem penalidade (pode tentar de novo)",
+    "sucesso": "recompensa gravada UMA única vez (guard por id do nó no save)",
+    "save_campo": "explored: string[]"
+  },
+  "missoes": {
+    "m1": {
+      "id": "m1",
+      "titulo": "O Primeiro Confronto",
+      "local": "Praça do Mercado — Vila de Ponte Velha",
+      "ia": "facil",
+      "jogador": {
+        "deckDaCampanha": true,
+        "warlord": "heroi",
+        "aliados": [
+          "joana"
+        ],
+        "mao": "compra_de_5"
+      },
+      "inimigos": [
+        {
+          "carta": "capanga",
+          "fileira": 0,
+          "copias": 2
+        },
+        {
+          "carta": "silas",
+          "fileira": 1,
+          "boss": true
+        }
+      ],
+      "inicio": {
+        "teste": {
+          "d20": true,
+          "atributo": "habilidade_da_classe",
+          "cd": 12,
+          "nat20": "sucesso",
+          "nat1": "falha"
+        },
+        "abordagens": {
+          "front": {
+            "nome": "Intervir na frente deles",
+            "iniciativa": 2,
+            "rotulo": "Hesitação: Silas começa Gasto · +2 na Iniciativa",
+            "efeitos": [
+              {
+                "carta": "silas",
+                "estado": "spent"
+              }
+            ]
+          },
+          "carroca": {
+            "nome": "Derrubar as carroças",
+            "iniciativa": 1,
+            "rotulo": "Carga: um capanga começa com 1 ferimento (derrotado) · +1 na Iniciativa",
+            "efeitos": [
+              {
+                "carta": "capanga",
+                "copias": 1,
+                "feridas": 1,
+                "derrotado": true
+              }
+            ]
+          },
+          "investir": {
+            "nome": "Investir primeiro",
+            "iniciativa": 0,
+            "rotulo": "Impacto: Silas começa com 1 ferimento",
+            "efeitos": [
+              {
+                "carta": "silas",
+                "feridas": 1
+              }
+            ]
+          }
+        },
+        "falha_do_teste": {
+          "iniciativa": 0,
+          "rotulo": "Sem vantagem: o bando ataca em formação plena",
+          "efeitos": []
+        }
+      },
+      "vitoria": {
+        "recompensa": {
+          "ouro": 40,
+          "xp": 2,
+          "rank": 2,
+          "cartas": [
+            "investida"
+          ]
+        },
+        "nota": "Recompensas concedidas só na primeira conclusão; 'Investida' entra no deck da campanha."
+      },
+      "derrota": "so_o_heroi_cai",
+      "textos": {
+        "abordagens": [
+          {
+            "id": "front",
+            "titulo": "Intervir na frente deles",
+            "eyebrow": "Presença · Confronto direto",
+            "descricao": "Você se põe entre a vendedora e o bando, abre os braços e faz da sua voz o único muro da praça.",
+            "detalhe": "A voz de alguém sem brasão pesa quando sabe onde dói. Um sucesso faz Silas hesitar: ele começa o confronto Gasto e sua Iniciativa sobe +2.",
+            "teste": "Fazer sua voz pesar mais que o medo",
+            "sucesso": "“Afasta.” A praça congela. O sorriso do capitão vacila pela primeira vez; a mão desce do florete. Por um instante, ninguém na estrada tem dono.",
+            "falha": "Silas gargalha. “Mais um cliente.” A risada é a mesma que ouviu caravaneiros repetindo como mau presságio — e o bando fecha em torno de você."
+          },
+          {
+            "id": "carroca",
+            "titulo": "Derrubar as carroças",
+            "eyebrow": "Astúcia · O peso da carga",
+            "descricao": "Você corta a corda da carroça de grãos no instante em que passa. Madeira, trigo e ferro caem juntos — e alguém estará embaixo.",
+            "detalhe": "Carga de duas sacas de ferro velha: o peso faz quase todo o trabalho. Um sucesso derruba um capanga, que começa o confronto ferido.",
+            "teste": "Cortar a corda no instante exato",
+            "sucesso": "O estrondo vira tudo: sacos de feijão, ferragem, madeira. Quando a poeira baixa, o capanga mais próximo está no chão, gemendo, fora de combate.",
+            "falha": "A corda cede cedo demais. A carroça inclina apenas para o lado oposto, e a praça inteira vê exatamente onde você estava escondido."
+          },
+          {
+            "id": "investir",
+            "titulo": "Investir primeiro",
+            "eyebrow": "Corpo · Ombro na porta",
+            "descricao": "Você apoia o peso do corpo e atravessa a distância antes que entendam que você é um problema.",
+            "detalhe": "Contra dois capangas e um capitão, surpresa vale mais que força. Um sucesso derruba Silas: ele começa o confronto com 1 ferimento.",
+            "teste": "Transformar a surpresa em impacto",
+            "sucesso": "Seu ombro encontra o peito de Silas no meio de uma frase. Ele cai de joelhos entre as barricas, cuspindo sangue e uma palavra antiga demais para ser pronunciada ali.",
+            "falha": "Silas vira no último instante. Seu salto vira poeira; você acaba no centro da praça, cercado, com a plateia inteira segurando a respiração."
+          }
+        ],
+        "vitoria": {
+          "eyebrow": "O confronto terminou",
+          "titulo": "A estrada, por ora, é segura",
+          "falas": "“Você não sabe com quem está mexendo. Nosso chefe vai tomar esta vila. Quando ele chegar, ninguém vai conseguir impedir!”",
+          "narracao": "O capanga cai de joelhos, cospe sangue na poeira e some estrada acima. Na bota de Silas, entre moedas e dentes, você encontra uma mensagem selada — fala de uma operação maior e menciona um homem capturado. A descrição gela sua espinha: Rui, seu amigo de infância, que saiu para caçar na serra e nunca voltou.",
+          "rodape": "A carta Investida entra no seu deck. Rank 2: +1 HP e +1 ATK.",
+          "botao": "Concluir missão · Voltar ao mapa"
+        },
+        "derrota": {
+          "eyebrow": "Sua carta foi retirada do jogo",
+          "titulo": "A feira esquece os fracos",
+          "narracao": "O mundo escurece entre as barracas. Quando você desperta, Joana está chorando sobre o seu corpo — e os Saqueadores já sumiram estrada acima.",
+          "botoes": [
+            "Refazer confronto",
+            "Voltar ao mapa"
+          ]
+        },
+        "intro": {
+          "eyebrow": "Missão 1 · O Primeiro Confronto",
+          "titulo": "Praça do Mercado",
+          "narracao": "Um dia comum na comunidade vira confusão: uma comerciante é ameaçada por três homens que exigem mercadorias. Você pode intervir — e a vila começará a notar o seu nome.",
+          "flavor": "{heroi}, {raca} {classe}, encara os três saqueadores diante da banca de Joana."
+        }
+      },
+      "cena_antes": {
+        "tipo": "dialogo",
+        "id": "dlg-m1-joana"
+      },
+      "cena_apos": {
+        "tipo": "livro",
+        "id": "livro-m1-mensagem"
+      }
+    },
+    "m2": {
+      "id": "m2",
+      "titulo": "O Amigo Desaparecido",
+      "tipo": "exploracao (nós de d20) + combates (ciclo M2)",
+      "ia": "facil",
+      "rank_apos": 3,
+      "desbloqueio": "pista da Missão 1 (mensagem selada na bota de Silas)",
+      "nos": [
+        {
+          "id": "m2-trilha",
+          "nome": "Trilha de Caça",
+          "eyebrow": "Rastros na serra",
+          "flavor": "Rui saiu para caçar porcos na encosta e nunca voltou. Alguém passou por aqui carregando mais do que um caçador carrega.",
+          "detalhe": "Pegadas duplas, pedras tombadas e um pedaço de corda preso no espinheiro. A serra guarda o que os homens esquecem.",
+          "teste": "Ler as pegadas antes que a chuva apague tudo",
+          "cd": 12,
+          "requer": [],
+          "sucesso": "Duas botas de couro grosso acompanharam Rui até o vale — e uma terceira, maior, abriu caminho. Há um acampamento lá embaixo, e o fogo deles ainda fumaça ao entardecer.",
+          "falha": "A chuva de ontem bateu de lado as pegadas. Você marca um ponto na pedra e volta — a trilha espera melhor luz.",
+          "recompensa": {
+            "xp": 2,
+            "rotulo": "+2 XP · Pista: rota dos sequestradores",
+            "pistas": 1
+          }
+        },
+        {
+          "id": "m2-animais",
+          "nome": "Área de Animais",
+          "eyebrow": "Caça e coleta",
+          "flavor": "Os arredores da vila ainda engordam quem sabe onde olhar: rastros de javali, cogumelos no toco oco, espinheiros com fruta madura.",
+          "detalhe": "Comida é ouro na vila com medo. E uma moça desaparecida não muda o fato de que o inverno chega para todo mundo.",
+          "teste": "Voltar com o que a serra dá sem gastar o dia todo",
+          "cd": 12,
+          "requer": [],
+          "sucesso": "Você volta com carne pendurada no ombro e raiz na bolsa. A banca de Joana compra tudo antes do sol raiar o telhado do salão.",
+          "falha": "Os rastros estão frios e os espinheiros, vazio. Você volta de mãos vazias — a serra hoje não quer dar nada.",
+          "recompensa": {
+            "ouro": 12,
+            "xp": 1,
+            "rotulo": "+12 Ouro · +1 XP"
+          }
+        },
+        {
+          "id": "m2-abrigo",
+          "nome": "Abrigo de Viajantes",
+          "eyebrow": "Chão de passagem",
+          "flavor": "Um toldo de couro sobre pedra, onde caravanas dormem entre uma estrada e outra. Hoje está vazio — mas não estava ontem.",
+          "detalhe": "Cinzas mornas, uma tampa de panela esquecida e marcas de quem dormiu apressado. Viajantes têm histórias — e as deixam para trás.",
+          "teste": "Encontrar o que os viajantes deixaram para trás",
+          "cd": 12,
+          "requer": [],
+          "sucesso": "Debaixo do banco de pedra: um molho de moedas esquecido e um bilhete com o selo de uma carroça que não veio. O bilhete fala de 'duas cobranças na trilha do caçador'.",
+          "falha": "O abrigo foi varrido com cuidado demais — quem passou por aqui não deixou nada por acaso.",
+          "recompensa": {
+            "ouro": 8,
+            "xp": 1,
+            "rotulo": "+8 Ouro · +1 XP"
+          }
+        },
+        {
+          "id": "m2-bloqueado",
+          "nome": "Caminho Bloqueado",
+          "eyebrow": "Dois criminosos na passagem",
+          "flavor": "A senda estreita desce ao vale por uma laje única. Dois homens de faca amolada sentaram em cima dela como se a estrada fosse deles.",
+          "detalhe": "Eles cobram 'pedágio' de quem não é da vila. Enfrentá-los é possível — mas há sempre a rota das cabras, quem tem paciência.",
+          "teste": "Contornar a passagem sem ser visto — ou forçar o caminho",
+          "cd": 14,
+          "requer": [],
+          "sucesso": "Você dobra pelo penhasco, arranha o joelho e chega ao outro lado sem que eles virem a cabeça. O pedágio deles não cobrou nada hoje.",
+          "falha": "A rota das cabras te trai na pedra solta — eles ouvem, levantam, riem. Você recua para pensar melhor (ou para golpear primeiro).",
+          "recompensa": {
+            "xp": 2,
+            "rotulo": "+2 XP · Passagem aberta (rota alternativa)",
+            "pistas": 1
+          },
+          "combate_pendente": "Escolha entre contornar (teste CD 14) ou forçar o caminho (combate contra dois bandidos).",
+          "combate": "m2-bloqueado",
+          "escolhas": {
+            "contornar": {
+              "rotulo": "Contornar (teste)",
+              "teste": true
+            },
+            "forcar": {
+              "rotulo": "Forçar o caminho (combate)",
+              "combate": "m2-bloqueado"
+            }
+          }
+        },
+        {
+          "id": "m2-acampamento",
+          "nome": "Pequeno Acampamento",
+          "eyebrow": "O esconderijo dos sequestradores",
+          "flavor": "Abaixo da rocha falsa, uma tenda de lonas remendadas e caixas de mercadoria com o selo de meia dúzia de carroças diferentes.",
+          "detalhe": "Pertences roubados, patinhos de vendedores… e o diário de caça de Rui, aberto na página de uma armadilha que ele nunca terminou de contar.",
+          "teste": "Revirar o acampamento antes que alguém volte",
+          "cd": 14,
+          "requer": [
+            "m2-trilha",
+            "m2-bloqueado"
+          ],
+          "sucesso": "Você acha o diário de Rui — e ouve os passos na pedra solta. Os guardas voltaram, e Silas entra na frente deles. Combate! Por trás das caixas, amarrado, está o seu amigo.",
+          "falha": "Passos na pedra solta te fazem baixar a cabeça. Você sai de lá com o coração na mão e sem mexer em nada — ainda falta uma chance melhor.",
+          "recompensa": {
+            "ouro": 10,
+            "xp": 3,
+            "rotulo": "+10 Ouro · +3 XP · +1 pista · Diário de Rui (Black Journal)",
+            "pistas": 1,
+            "cartas": [
+              "X020"
+            ]
+          },
+          "combate": "m2-acampamento",
+          "resgate": true,
+          "combate_pendente": "Teste primeiro (CD 14); depois, o combate do acampamento e o resgate."
+        }
+      ],
+      "conclusao": {
+        "condicao": "todos os nós concluídos (inclui m2-acampamento, que exige m2-trilha + m2-bloqueado)",
+        "recompensa": {
+          "rank": 3
+        },
+        "resgate": "Após vencer o acampamento: escolha da carta de companheiro — Arqueiro, Rastreador ou Caçador de Combate (3 cartas novas no banco, nível 1, efeitos com regras já existentes).",
+        "combates": "Entregues no ciclo 2: m2-bloqueado e m2-acampamento (contrato igual ao do m1).",
+        "companheiros": [
+          {
+            "id": "campanha-arqueiro",
+            "nome": "Arqueiro",
+            "descricao": "Furtividade +8: cancela golpes com um teste. Ágil e frágil — age como esquiva viva na primeira fileira."
+          },
+          {
+            "id": "campanha-rastreador",
+            "nome": "Rastreador",
+            "descricao": "Contra-ataque +6: responde a golpes corpo a corpo com um contra-golpe. Equilíbrio entre defesa e ataque."
+          },
+          {
+            "id": "campanha-cacador",
+            "nome": "Caçador de Combate",
+            "descricao": "Ataque Poderoso +5: teste antes do golpe para causar +1 ferimento. O mais duro dos três no confronto direto."
+          }
+        ]
+      },
+      "combates": {
+        "m2-bloqueado": {
+          "id": "m2-bloqueado",
+          "titulo": "Caminho Bloqueado",
+          "local": "Serra de Ponte Velha — a laje da passagem",
+          "ia": "facil",
+          "jogador": {
+            "deckDaCampanha": true,
+            "warlord": "heroi",
+            "aliados": [
+              "joana"
+            ],
+            "mao": "compra_de_5"
+          },
+          "inimigos": [
+            {
+              "carta": "capanga",
+              "fileira": 0,
+              "copias": 1
+            },
+            {
+              "carta": "W01",
+              "fileira": 1,
+              "boss": true
+            }
+          ],
+          "inicio": {
+            "direto": true
+          },
+          "vitoria": {
+            "recompensa": {
+              "ouro": 0,
+              "xp": 0
+            },
+            "nota": "Recompensas do combate estão no nó de exploração (guard 1×)."
+          },
+          "derrota": "so_o_heroi_cai",
+          "textos": {
+            "intro": {
+              "eyebrow": "Missão 2 · Caminho Bloqueado",
+              "titulo": "Dois homens na laje",
+              "narracao": "A rota das cabras termina numa laje única sobre o penhasco. Dois homens de faca amolada levantam quando você chega — e cobram pedágio de quem não é da vila. Enfrentá-los é possível."
+            },
+            "vitoria": {
+              "eyebrow": "Passagem aberta",
+              "titulo": "O pedágio acabou",
+              "narracao": "O mais alto cai com um rosnado e o outro corre estrada acima. A laje é sua — e no bolso dele, um mapa torcido marcando o depósito da gangue."
+            },
+            "derrota": {
+              "eyebrow": "Sua carta foi retirada do jogo",
+              "titulo": "O pedágio te cobrou caro",
+              "narracao": "A faca deles fala mais rápido que você. O mundo escurece na pedra quente.",
+              "botoes": [
+                "Refazer confronto",
+                "Voltar ao mapa"
+              ]
+            }
+          }
+        },
+        "m2-acampamento": {
+          "id": "m2-acampamento",
+          "titulo": "Pequeno Acampamento",
+          "local": "Vale abaixo da rocha falsa",
+          "ia": "facil",
+          "jogador": {
+            "deckDaCampanha": true,
+            "warlord": "heroi",
+            "aliados": [
+              "joana"
+            ],
+            "mao": "compra_de_5"
+          },
+          "inimigos": [
+            {
+              "carta": "capanga",
+              "fileira": 0,
+              "copias": 2
+            },
+            {
+              "carta": "silas",
+              "fileira": 1,
+              "boss": true
+            }
+          ],
+          "inicio": {
+            "direto": true
+          },
+          "vitoria": {
+            "recompensa": {
+              "ouro": 0,
+              "xp": 0
+            },
+            "nota": "Recompensas do combate estão no nó de exploração (guard 1×)."
+          },
+          "derrota": "so_o_heroi_cai",
+          "resgate": true,
+          "textos": {
+            "intro": {
+              "eyebrow": "Missão 2 · Pequeno Acampamento",
+              "titulo": "Os guardas voltaram",
+              "narracao": "O diário de Rui está na sua mão quando os passos chegam à tenda. Silas entra na frente dos capangas — ele trabalha para os sequestradores. Por trás das caixas, amarrado e magro, está Rui."
+            },
+            "vitoria": {
+              "eyebrow": "O amigo foi encontrado",
+              "titulo": "Rui está vivo",
+              "narracao": "Silas cai de joelhos e os capangas abrem mão das facas. As cordas de Rui caem — ele respira, engole água e promete que a vila vai ouvir a história inteira. Escolha o caminho dele."
+            },
+            "derrota": {
+              "eyebrow": "Sua carta foi retirada do jogo",
+              "titulo": "Não desta vez",
+              "narracao": "O acampamento fecha em torno de você. A última coisa que você vê é o sorriso de Silas.",
+              "botoes": [
+                "Refazer confronto",
+                "Voltar ao mapa"
+              ]
+            }
+          }
+        }
+      },
+      "cena_apos": {
+        "tipo": "livro",
+        "id": "livro-m2-diario"
+      }
+    },
+    "m3": {
+      "id": "m3",
+      "titulo": "O Acampamento dos Ladrões",
+      "local": "Acampamento da gangue — serra acima",
+      "ia": "facil",
+      "rank_apos": 4,
+      "desbloqueio": "conclusão da M2 (resgate de Rui)",
+      "jogador": {
+        "deckDaCampanha": true,
+        "warlord": "heroi",
+        "aliados": [
+          "joana"
+        ],
+        "mao": "compra_de_5"
+      },
+      "inimigos": [
+        {
+          "carta": "capanga",
+          "fileira": 0,
+          "copias": 2
+        },
+        {
+          "carta": "100",
+          "fileira": 1
+        },
+        {
+          "carta": "X325",
+          "fileira": 2,
+          "boss": true
+        }
+      ],
+      "inicio": {
+        "teste": {
+          "d20": true,
+          "atributo": "habilidade_da_classe",
+          "cd": 12,
+          "nat20": "sucesso",
+          "nat1": "falha"
+        },
+        "abordagens": {
+          "batedores": {
+            "nome": "Enviar os batedores",
+            "iniciativa": 2,
+            "efeitos": [
+              {
+                "carta": "capanga",
+                "copias": 1,
+                "estado": "spent"
+              }
+            ],
+            "rotulo": "Surpresa: um capanga começa Gasto · +2 na Iniciativa"
+          },
+          "emboscada": {
+            "nome": "Emboscar na carreira",
+            "iniciativa": 1,
+            "efeitos": [
+              {
+                "carta": "X325",
+                "feridas": 1
+              }
+            ],
+            "rotulo": "Primeiro golpe: Lord Belasco começa com 1 ferimento · +1 na Iniciativa"
+          },
+          "cerco": {
+            "nome": "Cercar de vez",
+            "iniciativa": 0,
+            "efeitos": [
+              {
+                "carta": "100",
+                "feridas": 1,
+                "derrotado": true
+              }
+            ],
+            "rotulo": "Pressão: o curandeiro da gangue começa fora de combate"
+          }
+        },
+        "falha_do_teste": {
+          "iniciativa": 0,
+          "efeitos": [],
+          "rotulo": "Sem vantagem: a gangue sabe que você vem"
+        },
+        "inimigos": [
+          "cap1",
+          "cap1",
+          "100",
+          "X325"
+        ]
+      },
+      "vitoria": {
+        "recompensa": {
+          "ouro": 50,
+          "xp": 3,
+          "rank": 4,
+          "cartas": [
+            "306",
+            "campanha-viajante"
+          ],
+          "materiais": 5
+        },
+        "nota": "Rank 4. Loot: Gapfinder (306, cartas reais do banco) no lugar da 'espada curta' do rascunho — confirmar no review."
+      },
+      "derrota": "so_o_heroi_cai",
+      "textos": {
+        "abordagens": [
+          {
+            "id": "batedores",
+            "titulo": "Enviar os batedores",
+            "eyebrow": "Planejamento · Antes do assalto",
+            "descricao": "Dois garotos da vila correm a serra antes de você e voltam com o desenho da guarda.",
+            "detalhe": "Um dos capangas conta as estrelas demais. Um sucesso faz ele hesitar na hora H.",
+            "teste": "Ler a guarda sem ser notado",
+            "sucesso": "Os batedores apontam o turno em que um deles dorme de pé.",
+            "falha": "Os batedores voltam mordidos e atrapalhados — a gangue já está em formação."
+          },
+          {
+            "id": "emboscada",
+            "titulo": "Emboscar na carreira",
+            "eyebrow": "Astúcia · O caminho do carro",
+            "descricao": "Você espera a carreta de suprimentos na curva e faz o comboio parar exatamente onde quer.",
+            "detalhe": "Belasco vem na última carroça. Um sucesso acerta ele antes de ele sacar a espada.",
+            "teste": "Escolher o ponto certo da curva",
+            "sucesso": "A carroça tomba e Belasco rola para fora já ferido.",
+            "falha": "A carreta passa reto — e avisa o acampamento inteiro."
+          },
+          {
+            "id": "cerco",
+            "titulo": "Cercar de vez",
+            "eyebrow": "Presença · Sem saída",
+            "descricao": "Você fecha as saídas do acampamento e declara a briga na cara de todos.",
+            "detalhe": "O curandeiro deles é o primeiro a perder o fôlego. Um sucesso tira ele da briga.",
+            "teste": "Impor a presença sem tremer",
+            "sucesso": "O curandeiro recua para trás das tendas antes do primeiro golpe.",
+            "falha": "Eles riem da sua pose e cercam você em vez do contrário."
+          }
+        ],
+        "vitoria": {
+          "eyebrow": "O acampamento caiu",
+          "titulo": "A gangue acabou",
+          "narracao": "Belasco foge ferido deixando o cofre aberto — e nele, provas de tudo o que a gangue fez na vila. A serra respira melhor hoje.",
+          "rodape": "+50 ouro · +3 XP · Gapfinder (arma) · Rank 4"
+        },
+        "derrota": {
+          "eyebrow": "Sua carta foi retirada do jogo",
+          "titulo": "O acampamento era grande demais",
+          "narracao": "A gangue fecha o círculo e você acorda acorrentado na carreta. Mais uma vez, a serra não perdoa.",
+          "botoes": [
+            "Refazer confronto",
+            "Voltar ao mapa"
+          ]
+        },
+        "intro": {
+          "eyebrow": "Missão 3 · O Acampamento dos Ladrões",
+          "titulo": "Acampamento dos Ladrões",
+          "narracao": "A mensagem encontrada no esconderijo confirma: o amigo de infância está vivo e a gangue prepara uma operação maior. Vocês sobem a serra até o acampamento para ver com os próprios olhos — e voltar com provas.",
+          "flavor": "{heroi} e Rui atravessam a trilha alta com a mensagem na mão. Lá embaixo, a vila ainda não sabe do que vem por aí."
+        }
+      },
+      "abordagens": [
+        {
+          "id": "batedores",
+          "nome": "Batedores",
+          "descricao": "Manda dois batedores levantar a poeira antes do assalto.",
+          "efeitos": [
+            {
+              "carta": "cap1",
+              "efeito": "feridas",
+              "n": 1
+            }
+          ],
+          "testado": true
+        },
+        {
+          "id": "emboscada",
+          "nome": "Emboscada",
+          "descricao": "Deixa a coluna entrar no desfiladeiro e fecha o caminho de volta.",
+          "efeitos": [
+            {
+              "carta": "100",
+              "efeito": "spent",
+              "n": 1
+            }
+          ],
+          "testado": true
+        },
+        {
+          "id": "cerco",
+          "nome": "Cerco",
+          "descricao": "Cercam o acampamento e cortam a fuga até que os oficiais rendam as armas.",
+          "efeitos": [
+            {
+              "carta": "X325",
+              "efeito": "spent",
+              "n": 1
+            }
+          ],
+          "testado": true
+        }
+      ],
+      "cena_antes": {
+        "tipo": "dialogo",
+        "id": "dlg-m3-viajante"
+      },
+      "cena_apos": {
+        "tipo": "livro",
+        "id": "livro-m3-documentos"
+      }
+    },
+    "m4": {
+      "id": "m4",
+      "titulo": "A Defesa da Vila",
+      "local": "Vila de Ponte Velha — portões e feira",
+      "ia": "facil",
+      "rank_apos": 5,
+      "desbloqueio": "conclusão da M3",
+      "jogador": {
+        "deckDaCampanha": true,
+        "warlord": "heroi",
+        "aliados": [
+          "joana"
+        ],
+        "mao": "compra_de_5"
+      },
+      "inimigos": [
+        {
+          "carta": "capanga",
+          "fileira": 0,
+          "copias": 2
+        },
+        {
+          "carta": "130",
+          "fileira": 1
+        },
+        {
+          "carta": "X281",
+          "fileira": 2,
+          "boss": true
+        },
+        {
+          "carta": "121",
+          "fileira": 2
+        }
+      ],
+      "inicio": {
+        "teste": {
+          "d20": true,
+          "atributo": "habilidade_da_classe",
+          "cd": 12,
+          "nat20": "sucesso",
+          "nat1": "falha"
+        },
+        "abordagens": {
+          "muralha": {
+            "nome": "Fechar o portão",
+            "iniciativa": 2,
+            "efeitos": [
+              {
+                "carta": "130",
+                "estado": "spent"
+              }
+            ],
+            "rotulo": "Portão firme: o capitão deles começa Gasto · +2 na Iniciativa"
+          },
+          "fogueira": {
+            "nome": "Acender o fogueiro na praça",
+            "iniciativa": 1,
+            "efeitos": [
+              {
+                "carta": "capanga",
+                "copias": 1,
+                "feridas": 1,
+                "derrotado": true
+              }
+            ],
+            "rotulo": "Pânico: um atacante se perde na fumaça · +1 na Iniciativa"
+          },
+          "investida": {
+            "nome": "Sair para o contra-ataque",
+            "iniciativa": 0,
+            "efeitos": [
+              {
+                "carta": "X281",
+                "feridas": 1
+              }
+            ],
+            "rotulo": "Impacto: Kazkah começa com 1 ferimento"
+          }
+        },
+        "falha_do_teste": {
+          "iniciativa": 0,
+          "efeitos": [],
+          "rotulo": "Sem vantagem: o bando ataca em formação plena"
+        }
+      },
+      "vitoria": {
+        "recompensa": {
+          "ouro": 60,
+          "xp": 4,
+          "rank": 5,
+          "cartas": [
+            "191"
+          ]
+        },
+        "nota": "Fim do Capítulo 1: Rank 5. A meta de 20+ cartas reais fecha com loot + guilda."
+      },
+      "derrota": "so_o_heroi_cai",
+      "textos": {
+        "abordagens": [
+          {
+            "id": "muralha",
+            "titulo": "Fechar o portão",
+            "eyebrow": "Defesa · A vila primeiro",
+            "descricao": "Você ordene fechar o portão e distribuir gente atrás dos barris de água.",
+            "detalhe": "O capitão deles bate no madeiro com aço e perde o ritmo. Um sucesso atrasa a investida.",
+            "teste": "Manter a porta de pé sob o peso",
+            "sucesso": "O portão aguenta — e o primeiro escalão tropeça na porta fechada.",
+            "falha": "A trave racha na metade do caminho."
+          },
+          {
+            "id": "fogueira",
+            "titulo": "Acender o fogueiro na praça",
+            "eyebrow": "Astúcia · Fumaça na feira",
+            "descricao": "Palha, alcatrão e uma faísca: a praça vira um inferno de fumaça na cara deles.",
+            "detalhe": "Pânico é melhor que espada. Um sucesso espalha o primeiro escalão.",
+            "teste": "Acender sem incendiar a vila inteira",
+            "sucesso": "A fumaça engole a rua — um deles corre para longe do grupo.",
+            "falha": "A chuva de ontem apagou a palha antes da hora."
+          },
+          {
+            "id": "investida",
+            "titulo": "Sair para o contra-ataque",
+            "eyebrow": "Corpo · Ombro na porta",
+            "descricao": "Você abre o portão e cai em cima deles antes que o cerco se organize.",
+            "detalhe": "Kazkah não espera o golpe. Um sucesso o acerta na abertura.",
+            "teste": "Acelerar no momento exato",
+            "sucesso": "O primeiro passo de Kazkah é para trás.",
+            "falha": "Eles liam o seu fôlego — e esperavam."
+          }
+        ],
+        "vitoria": {
+          "eyebrow": "A vila resistiu",
+          "titulo": "Ponte Velha ainda está de pé",
+          "narracao": "O bando recua estrada acima com Kazkah ferido. A feira volta a abrir no dia seguinte, e o seu nome já é o primeiro que as crianças gritam.",
+          "rodape": "+60 ouro · +4 XP · Rank 5 — Capítulo 1 concluído"
+        },
+        "derrota": {
+          "eyebrow": "Sua carta foi retirada do jogo",
+          "titulo": "A vila caiu",
+          "narracao": "O portão voa pelos ares e a feira apaga. Quando você acorda, Ponte Velha é cinza.",
+          "botoes": [
+            "Refazer confronto",
+            "Voltar ao mapa"
+          ]
+        },
+        "intro": {
+          "eyebrow": "Missão 4 · A Defesa da Vila",
+          "titulo": "A Defesa da Vila",
+          "narracao": "De volta à vila com os documentos do plano de ataque. O chefe acorda a comunidade: portões, barricadas e gente com o que tiver nas mãos. O comandante dos bandidos vem pelas estradas do sul — e hoje a vila aguenta, ou não aguenta.",
+          "flavor": "{heroi}, {raca} {classe}, olha a feira virar linha de defesa. Rank 5 está do outro lado do portão."
+        }
+      },
+      "cena_antes": {
+        "tipo": "dialogo",
+        "id": "dlg-m4-prepara"
+      }
+    }
+  },
+  "mapa_locais": [
+    {
+      "id": "market",
+      "nome": "Praça do Mercado",
+      "missao": "m1",
+      "estado_apos_m1": "concluída"
+    },
+    {
+      "id": "trail",
+      "nome": "Trilha do Caçador",
+      "missao": "m2",
+      "estado_apos_m1": "hub de exploração"
+    },
+    {
+      "id": "ruins",
+      "nome": "Ruínas do Vau Antigo",
+      "estado": "travada (capítulos futuros)"
+    },
+    {
+      "id": "smith",
+      "nome": "Ferreiro",
+      "estado": "preparação da M4"
+    },
+    {
+      "id": "guild",
+      "nome": "Guilda da Sucata",
+      "estado": "travada até m3"
+    }
+  ],
+  "mapa": {
+    "largura": 2400,
+    "altura": 1500,
+    "fundo": "campanha/mapa-artia.webp",
+    "calendario": {
+      "dia0": 12,
+      "mes": "Colheitas"
+    },
+    "legenda": {
+      "principal": "Missão principal",
+      "secundaria": "Missão secundária",
+      "loja": "Loja",
+      "guilda": "Guilda",
+      "ferreiro": "Ferreiro",
+      "exploracao": "Exploração",
+      "perigo": "Perigo",
+      "bloqueado": "Bloqueado"
+    },
+    "pontos": [
+      {
+        "id": "market",
+        "nome": "Praça do Mercado",
+        "tipo": "principal",
+        "x": 430,
+        "y": 930,
+        "briefing": "A feira de Ponte Velha pulsa de manhã: barracas, carroças e rumores. Uma comerciante é ameaçada perto da sua banca — e o nome do herói começa por aqui.",
+        "requisito": "Nenhum — o Capítulo 1 começa aqui",
+        "recompensa": "+40 ouro · +2 XP · Rank 2 · carta Investida",
+        "acao": "cena"
+      },
+      {
+        "id": "taverna",
+        "nome": "Taverna do Corvo",
+        "tipo": "secundaria",
+        "x": 610,
+        "y": 830,
+        "fog": "sceneCompleted",
+        "briefing": "O dono da taverna serve a melhor caneca da vila — e ouve tudo. Missões secundárias nascem aqui, sempre depois de algo que você fez.",
+        "requisito": "Concluir a Missão 1",
+        "recompensa": "Varia: ouro, carta ou só história",
+        "acao": "taverna"
+      },
+      {
+        "id": "smith",
+        "nome": "Bigorna & Cinzel",
+        "tipo": "ferreiro",
+        "x": 790,
+        "y": 990,
+        "fog": "m3Completed",
+        "briefing": "O ferreiro da vila forja armas e elmos com o que você trouxer. Itens únicos do capítulo saem daqui — com ouro e materiais.",
+        "requisito": "Concluir a Missão 3",
+        "recompensa": "Itens equipáveis",
+        "acao": "ferreiro"
+      },
+      {
+        "id": "guild",
+        "nome": "Guilda da Sucata",
+        "tipo": "guilda",
+        "x": 960,
+        "y": 740,
+        "fog": "m3Completed",
+        "briefing": "O Baluarte: contratos de 15, 30 e 60 de ouro por cartas das Guildas da Sucata, de nível 1 a 3. Nada de monstros — só gente de verdade.",
+        "requisito": "Concluir a Missão 3",
+        "recompensa": "Contratos de mercenário (Rank 1/2/3)",
+        "acao": "guilda"
+      },
+      {
+        "id": "vila",
+        "nome": "Portões da Vila",
+        "tipo": "principal",
+        "x": 680,
+        "y": 1190,
+        "briefing": "Os portões de Ponte Velha: muralha, fogueiras e moradores esperando pelo defensor. Aqui o Capítulo 1 termina.",
+        "requisito": "Concluir a Missão 3",
+        "recompensa": "+60 ouro · +4 XP · Rank 5 · fim do capítulo",
+        "acao": "m4"
+      },
+      {
+        "id": "trail",
+        "nome": "Trilha do Caçador",
+        "tipo": "exploracao",
+        "x": 1310,
+        "y": 610,
+        "fog": "clueFound",
+        "briefing": "Rastros na serra: pegadas duplas, pedras tombadas e um pedaço de corda. Cinco pontos de exploração com teste d20 e re-tentativa.",
+        "requisito": "Achar a pista do desaparecimento (M1)",
+        "recompensa": "Ouro, XP e o caminho até o acampamento",
+        "acao": "exploracao"
+      },
+      {
+        "id": "camp",
+        "nome": "Acampamento dos Ladrões",
+        "tipo": "principal",
+        "x": 1780,
+        "y": 400,
+        "fog": "m2Completed",
+        "briefing": "O esconderijo na serra: batedores, emboscada ou cerco. A mulher viajante presa aqui sabe demais sobre o plano da gangue.",
+        "requisito": "Concluir a Missão 2",
+        "recompensa": "+50 ouro · +3 XP · Rank 4 · carta Gapfinder",
+        "acao": "m3"
+      },
+      {
+        "id": "ruins",
+        "nome": "Ruínas do Vau Antigo",
+        "tipo": "perigo",
+        "x": 1560,
+        "y": 1120,
+        "fog": "m2Completed",
+        "briefing": "Pedras de uma era que ninguém nomeia, cortadas por um vau seco. Exploração com teste d20 — e uma side quest que a história destrava.",
+        "requisito": "Concluir a Missão 2",
+        "recompensa": "Materiais, itens e pistas",
+        "acao": "ruins"
+      }
+    ],
+    "rotas": [
+      [
+        "market",
+        "taverna"
+      ],
+      [
+        "market",
+        "smith"
+      ],
+      [
+        "market",
+        "vila"
+      ],
+      [
+        "market",
+        "trail"
+      ],
+      [
+        "smith",
+        "guild"
+      ],
+      [
+        "guild",
+        "trail"
+      ],
+      [
+        "trail",
+        "camp"
+      ],
+      [
+        "market",
+        "ruins"
+      ],
+      [
+        "vila",
+        "ruins"
+      ]
+    ],
+    "regioes": [
+      {
+        "id": "vila",
+        "nome": "Praça de Ponte Velha",
+        "x": 180,
+        "y": 620,
+        "w": 940,
+        "h": 820,
+        "checkpoint": "market",
+        "importante": true,
+        "nota": "Checkpoint inicial · Missão 1"
+      },
+      {
+        "id": "serra",
+        "nome": "Serra do Caçador",
+        "x": 1100,
+        "y": 280,
+        "w": 900,
+        "h": 640,
+        "checkpoint": "trail",
+        "importante": true,
+        "nota": "Checkpoint da Missão 2"
+      },
+      {
+        "id": "ninho",
+        "nome": "Ninho dos Ladrões",
+        "x": 1520,
+        "y": 120,
+        "w": 820,
+        "h": 560,
+        "checkpoint": "camp",
+        "importante": true,
+        "nota": "Checkpoint da Missão 3"
+      },
+      {
+        "id": "vau",
+        "nome": "Vau Antigo",
+        "x": 1240,
+        "y": 880,
+        "w": 940,
+        "h": 560,
+        "checkpoint": "ruins",
+        "importante": false,
+        "nota": "Checkpoint de exploração · side quests"
+      }
+    ]
+  },
+  "sideQuests": {
+    "sq-brinde": {
+      "id": "sq-brinde",
+      "nome": "O Brinde do Corvo",
+      "local": "taverna",
+      "cond": "sceneCompleted",
+      "requisito": "Concluir a Missão 1",
+      "tipo": "recurso",
+      "briefing": "O taverneiro quer pagar uma dívida antiga: \"Quem encarou a feira merece um brinde — e uma gorjeta.\" Aceitar é ouvir a história da vila (só história) e sair com uma moeda na mão.",
+      "dialogo": "dlg-brinde",
+      "recompensa": {
+        "ouro": 15,
+        "xp": 1,
+        "texto": "+15 ouro · +1 XP · a história da vila (só história)"
+      }
+    },
+    "sq-planta": {
+      "id": "sq-planta",
+      "nome": "O Ramo de Erva-Santa",
+      "local": "taverna",
+      "cond": "m2Completed",
+      "requisito": "Concluir a Missão 2",
+      "tipo": "carta",
+      "briefing": "A curandeira da vila precisa de erva das ruínas para os feridos da serra. A história do resgate correu — agora a vila confia em você. Em troca: duas cartas.",
+      "teste": {
+        "cd": 12,
+        "rotulo": "Teste d20 vs CD 12 (colher no escuro)"
+      },
+      "recompensa": {
+        "cartas": [
+          "201",
+          "X020"
+        ],
+        "ouro": 8,
+        "xp": 2,
+        "texto": "+1 Cunning Shot · +1 Black Journal · +8 ouro · +2 XP"
+      }
+    },
+    "sq-forja": {
+      "id": "sq-forja",
+      "nome": "Segredo da Bigorna",
+      "local": "smith",
+      "cond": "m3Completed",
+      "requisito": "Concluir a Missão 3",
+      "tipo": "carta",
+      "briefing": "O ferreiro viu os homens de Silas carregarem ferro para a serra — e guarda um pedaço do metal. Devolva a história dele para a guilda e ele abre a forja: primeira lâmina por conta da casa.",
+      "dialogo": "dlg-forja",
+      "recompensa": {
+        "cartas": [
+          "274",
+          "campanha-elvira"
+        ],
+        "materiais": 3,
+        "texto": "+1 Shillelagh · Dona Elvira entra no deck · +3 materiais"
+      }
+    },
+    "sq-vau": {
+      "id": "sq-vau",
+      "nome": "O Que o Vau Guarda",
+      "local": "ruins",
+      "cond": "m2Completed",
+      "requisito": "Concluir a Missão 2 e 3 pistas",
+      "tipo": "carta",
+      "briefing": "As ruínas contam uma história em pedra: quem passou pelo vau deixou oferendas. Com 3 pistas na mão, dá para ler o que sobrou — e sair com materiais para a forja.",
+      "teste": {
+        "cd": 14,
+        "rotulo": "Teste d20 vs CD 14 (leitura das pedras)"
+      },
+      "cond_pistas": 3,
+      "recompensa": {
+        "cartas": [
+          "186",
+          "X120"
+        ],
+        "materiais": 5,
+        "ouro": 20,
+        "xp": 3,
+        "texto": "+1 Cleave · +1 Ring of Vorn · +5 materiais · +20 ouro · +3 XP"
+      }
+    },
+    "sq-recado": {
+      "id": "sq-recado",
+      "nome": "Recado para o Baluarte",
+      "local": "guild",
+      "cond": "m3Completed",
+      "requisito": "Concluir a Missão 3",
+      "tipo": "historia",
+      "briefing": "O sargento da guilda quer a verdade por escrito: o que a mulher viajante viu no acampamento. Entregar o recado fecha o capítulo da serra — e destrava o preço de cortesia nos contratos.",
+      "dialogo": "dlg-recado",
+      "recompensa": {
+        "ouro": 30,
+        "xp": 2,
+        "texto": "+30 ouro · +2 XP · a cortesia da guilda (só história)"
+      }
+    }
+  },
+  "livros": {
+    "livro-m1-mensagem": {
+      "id": "livro-m1-mensagem",
+      "titulo": "A Mensagem Selada",
+      "abertura": "Depois do confronto na feira, a bolsa de Silas devolveu mais que ouro: um envelope lacrado com o selo de Rui.",
+      "paginas": [
+        {
+          "imagem": "campanha/livro-m1.webp",
+          "texto": "\"Se você está lendo é porque a feira virou bagunça — e eu não estou lá para segurar nada. Eles me levaram para a serra. Não venha sozinho.\"",
+          "escolhas": [
+            {
+              "rotulo": "Guardar a mensagem e seguir as pistas",
+              "prox": "p2",
+              "acao": "setFlag:clueFound"
+            },
+            {
+              "rotulo": "Ler duas vezes — cada palavra importa",
+              "prox": "p2"
+            }
+          ]
+        },
+        {
+          "imagem": "campanha/livro-m1.webp",
+          "texto": "No verso, um traço tosco de mapa: a Trilha do Caçador sai da feira e sobe a serra. Um nó marca o ponto onde as carroças param de subir.",
+          "escolhas": [
+            {
+              "rotulo": "Seguir para a trilha amanhã",
+              "fim": true,
+              "acao": "setFlag:clueFound"
+            }
+          ]
+        }
+      ]
+    },
+    "livro-m2-diario": {
+      "id": "livro-m2-diario",
+      "titulo": "O Diário de Rui",
+      "abertura": "No acampamento, debaixo de uma tampa de barril, o diário do seu amigo — a letra dele, apressada.",
+      "paginas": [
+        {
+          "imagem": "campanha/livro-m2.webp",
+          "texto": "\"Dia 6 na serra. Capturaram a viajante também. Ela diz que o comandante quer a vila antes da lua nova — e que tem documentos que provam tudo.\"",
+          "escolhas": [
+            {
+              "rotulo": "Guardar o diário para a vila",
+              "prox": "p2",
+              "acao": "setFlag:pistaRuinas"
+            }
+          ]
+        },
+        {
+          "imagem": "campanha/livro-m2.webp",
+          "texto": "Na última página, uma lista: ferro, corda, lanternas — e um nome riscado duas vezes: KAZKAH.",
+          "escolhas": [
+            {
+              "rotulo": "Levar tudo para a guilda",
+              "fim": true
+            }
+          ]
+        }
+      ]
+    },
+    "livro-m3-documentos": {
+      "id": "livro-m3-documentos",
+      "titulo": "Os Documentos do Plano",
+      "abertura": "A mulher viajante entrega os papéis que a gangue não devia ter: o plano de ataque à vila, datado e assinado.",
+      "paginas": [
+        {
+          "imagem": "campanha/livro-m3.webp",
+          "texto": "\"O ataque vem pelos portões na lua nova. Três ondas: capangas, depois o comandante, depois o fogo.\" A letra é do próprio comandante.",
+          "escolhas": [
+            {
+              "rotulo": "Estudar o plano (teste d20)",
+              "teste": {
+                "cd": 12,
+                "rotulo": "d20 vs CD 12 — ler o terreno"
+              },
+              "acao_if_ok": "setFlag:planoLido",
+              "prox": "p2"
+            }
+          ]
+        },
+        {
+          "imagem": "campanha/livro-m3.webp",
+          "texto": "Um recibo de ferro: a bigorna da vila vendeu para os dois lados. A vila vai querer saber disso — e a guilda também.",
+          "escolhas": [
+            {
+              "rotulo": "Levar o recibo à vila",
+              "fim": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "dialogos": {
+    "dlg-m1-joana": {
+      "id": "dlg-m1-joana",
+      "retrato": "joana",
+      "nome": "Joana",
+      "abertura": "A vendedora puxa você pelo braço antes que a briga escale.",
+      "nos": {
+        "inicio": {
+          "fala": "Eles vão levar a banca inteira se ninguém impedir. Você tem um rosto de quem não foge — ajuda?",
+          "opcoes": [
+            {
+              "texto": "\"Deixa comigo.\"",
+              "prox": "bravo",
+              "acao": "setFlag:joanaConfia"
+            },
+            {
+              "texto": "\"Por que eu deveria me meter?\"",
+              "prox": "razao"
+            }
+          ]
+        },
+        "bravo": {
+          "fala": "Sabia. Depois disso, o que for seu é meu também — e a feira inteira vai saber do seu nome.",
+          "opcoes": [
+            {
+              "texto": "Lutar na frente deles",
+              "fim": true,
+              "acao": "abrirMissao:m1"
+            }
+          ]
+        },
+        "razao": {
+          "fala": "Porque quando a vila cair, ninguém vai perguntar se você estava com medo. Eu vi o que eles fizeram com a carroça.",
+          "opcoes": [
+            {
+              "texto": "\"Está bem. Vamos.\"",
+              "prox": "bravo"
+            },
+            {
+              "texto": "Ficar de fora (voltar ao mapa)",
+              "fim": true
+            }
+          ]
+        }
+      }
+    },
+    "dlg-brinde": {
+      "id": "dlg-brinde",
+      "retrato": "retrato-beto",
+      "nome": "Taverneiro Beto",
+      "abertura": "O taverneiro limpa a caneca com pano sujo e empurra uma moeda pela bancada.",
+      "nos": {
+        "inicio": {
+          "fala": "Quem encarou a feira merece um brinde. Toma — e me conta: o que você viu na serra?",
+          "opcoes": [
+            {
+              "texto": "Contar sobre a trilha (história)",
+              "prox": "historia",
+              "acao": "setFlag:ouviuHistoria"
+            },
+            {
+              "texto": "Aceitar a moeda e seguir",
+              "fim": true,
+              "acao": "darOuro:15+xp:1"
+            }
+          ]
+        },
+        "historia": {
+          "fala": "Então é verdade sobre Rui… A vila inteira vai querer saber. E quando souber, lembra de quem te serviu primeiro.",
+          "opcoes": [
+            {
+              "texto": "Pegar o brinde",
+              "fim": true,
+              "acao": "darOuro:15+xp:1"
+            }
+          ]
+        }
+      }
+    },
+    "dlg-forja": {
+      "id": "dlg-forja",
+      "retrato": "retrato-elvira",
+      "nome": "Dona Elvira, a Ferreira",
+      "abertura": "A ferreira cruza os braços sobre a bigorna quente.",
+      "nos": {
+        "inicio": {
+          "fala": "Seus homens compraram ferro meu para a serra. Eu não pergunto — mas quem pergunta, ganha. Leva esta lâmina e me conta o que a guilda quiser saber.",
+          "opcoes": [
+            {
+              "texto": "\"A justiça vem depois da vila.\"",
+              "fim": true,
+              "acao": "darCarta:274+darMateriais:3"
+            },
+            {
+              "texto": "Perguntar mais sobre o ferro",
+              "prox": "ferro"
+            }
+          ]
+        },
+        "ferro": {
+          "fala": "Lotes com o selo do Baluarte. Mercenários compram por mês — e pagam bem. Agora pega a lâmina, o tempo de forja é curto.",
+          "opcoes": [
+            {
+              "texto": "Aceitar a lâmina",
+              "fim": true,
+              "acao": "darCarta:274+darMateriais:3"
+            }
+          ]
+        }
+      }
+    },
+    "dlg-recado": {
+      "id": "dlg-recado",
+      "retrato": "retrato-sargento",
+      "nome": "Sargento da Guilda",
+      "abertura": "O sargento do Baluarte aprova o recado com um aceno seco.",
+      "nos": {
+        "inicio": {
+          "fala": "A viajante falou com você? Então escreve o que viu — a guilda cobra preço de quem mente e corta de quem conta a verdade.",
+          "opcoes": [
+            {
+              "texto": "Entregar o recado",
+              "fim": true,
+              "acao": "darOuro:30+xp:2"
+            },
+            {
+              "texto": "Cobrar pela informação",
+              "prox": "cobrar"
+            }
+          ]
+        },
+        "cobrar": {
+          "fala": "Cortesia tem limite. Mas você salvou a serra inteira — toma o dobro do recado e some da minha vista.",
+          "opcoes": [
+            {
+              "texto": "Aceitar e sair",
+              "fim": true,
+              "acao": "darOuro:30+xp:2"
+            }
+          ]
+        }
+      }
+    },
+    "dlg-m3-viajante": {
+      "id": "dlg-m3-viajante",
+      "retrato": "retrato-viajante",
+      "nome": "A Viajante Prisioneira",
+      "abertura": "A mulher acorrentada ao pé da árvore baixa a voz quando você chega perto.",
+      "nos": {
+        "inicio": {
+          "fala": "Me solte e eu lhes dou o que a gangue não quer que ninguém veja: o plano inteiro, com data e assinatura.",
+          "opcoes": [
+            {
+              "texto": "Soltar e ouvir",
+              "prox": "plano",
+              "acao": "setFlag:viajanteLivre"
+            },
+            {
+              "texto": "\"Primeiro o plano, depois as correntes.\"",
+              "prox": "plano"
+            }
+          ]
+        },
+        "plano": {
+          "fala": "Os portões na lua nova. Três ondas. E o comandante — Kazkah — assina tudo com o próprio punho. Agora solte-me, e levem isto para a vila.",
+          "opcoes": [
+            {
+              "texto": "Aceitar os documentos e libertá-la",
+              "fim": true,
+              "acao": "setFlag:viajanteLivre+darItem:306"
+            }
+          ]
+        }
+      }
+    },
+    "dlg-m4-prepara": {
+      "id": "dlg-m4-prepara",
+      "retrato": "joana",
+      "nome": "A Vila se Prepara",
+      "abertura": "Nos portões, a vila inteira trabalha: a ferreira afia, a guilda cobra, os moradores empilham sacos de areia.",
+      "nos": {
+        "inicio": {
+          "fala": "Joana chega com a guarda: \"Eles vêm na lua nova. Muralha, fogueira ou investida — escolhe, porque depois disso não tem volta.\"",
+          "opcoes": [
+            {
+              "texto": "\"Vamos escolher a posição.\"",
+              "fim": true,
+              "acao": "setFlag:preparou"
+            },
+            {
+              "texto": "Perguntar sobre o comandante",
+              "prox": "kazkah"
+            }
+          ]
+        },
+        "kazkah": {
+          "fala": "Kazkah não manda bandidos comuns — manda mercenários pagos com ferro roubado. Se cair, cai pela cabeça. Pronto? A vila é sua.",
+          "opcoes": [
+            {
+              "texto": "Para os portões",
+              "fim": true,
+              "acao": "setFlag:preparou"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "loja": {
+    "nome": "Feira de Ponte Velha",
+    "cond": "sceneCompleted",
+    "requisito": "Concluir a Missão 1",
+    "textos": {
+      "abertura": "Bancas com o que a vila precisa: gente disposta a lutar por poucas moedas.",
+      "vazio": "Você já levou o que a feira tinha de melhor."
+    },
+    "itens": [
+      {
+        "id": "074",
+        "ouro": 10,
+        "nota": "Novice de Ponte Velha — primeiro contrato da feira"
+      },
+      {
+        "id": "087",
+        "ouro": 10,
+        "nota": "Batedor de vigília — a vila não dorme mais"
+      },
+      {
+        "id": "088",
+        "ouro": 12,
+        "nota": "Leonora troca a feira pela estrada"
+      },
+      {
+        "id": "080",
+        "ouro": 18,
+        "nota": "Estrategista da coroa — pago com o ouro da M1"
+      },
+      {
+        "id": "096",
+        "ouro": 20,
+        "nota": "Berserker de Yscar — o caro da banca"
+      }
+    ]
+  },
+  "ferreiro": {
+    "nome": "Bigorna & Cinzel",
+    "cond": "m3Completed",
+    "requisito": "Concluir a Missão 3",
+    "textos": {
+      "abertura": "Ferro, couro e fogo: o que você trouxer vira equipamento de verdade.",
+      "materiais": "Você precisa de materiais — pegue-os nas ruínas e nas missões.",
+      "vazio": "Tudo forjado. A forja descansa."
+    },
+    "itens": [
+      {
+        "id": "274",
+        "ouro": 15,
+        "materiais": 2,
+        "nota": "Clava do aprendiz — leve e fiel"
+      },
+      {
+        "id": "349",
+        "ouro": 20,
+        "materiais": 3,
+        "nota": "Montaria de sela — para a serra"
+      },
+      {
+        "id": "282",
+        "ouro": 35,
+        "materiais": 4,
+        "nota": "Elmo de Bruntor — para quem segura a muralha"
+      },
+      {
+        "id": "292",
+        "ouro": 35,
+        "materiais": 4,
+        "nota": "Cota de malha — a vila inteira aguenta"
+      }
+    ]
+  },
+  "deck_plano": [
+    {
+      "id": "109",
+      "fonte": "Guilda · contrato 15 ouro",
+      "nome": "Flame Jester"
+    },
+    {
+      "id": "X099",
+      "fonte": "Guilda · contrato 15 ouro",
+      "nome": "Meri-es-anch"
+    },
+    {
+      "id": "X215",
+      "fonte": "Guilda · contrato 15 ouro",
+      "nome": "Barnas"
+    },
+    {
+      "id": "X090",
+      "fonte": "Guilda · contrato 30 ouro",
+      "nome": "Keridwen"
+    },
+    {
+      "id": "YS02",
+      "fonte": "Guilda · contrato 30 ouro",
+      "nome": "Gilbert Basc"
+    },
+    {
+      "id": "115",
+      "fonte": "Guilda · contrato 60 ouro",
+      "nome": "Oracle of Kavara"
+    },
+    {
+      "id": "074",
+      "fonte": "Loja · 10 ouro",
+      "nome": "Albrecht Novice"
+    },
+    {
+      "id": "087",
+      "fonte": "Loja · 10 ouro",
+      "nome": "Keen Eared Sentry"
+    },
+    {
+      "id": "088",
+      "fonte": "Loja · 12 ouro",
+      "nome": "Leonora"
+    },
+    {
+      "id": "080",
+      "fonte": "Loja · 18 ouro",
+      "nome": "Crownland Strategist"
+    },
+    {
+      "id": "096",
+      "fonte": "Loja · 20 ouro",
+      "nome": "Yscarite Berserker"
+    },
+    {
+      "id": "274",
+      "fonte": "Side quest · Segredo da Bigorna",
+      "nome": "Shillelagh"
+    },
+    {
+      "id": "349",
+      "fonte": "Ferreiro · 20 ouro + 3 materiais",
+      "nome": "Riding Horse"
+    },
+    {
+      "id": "282",
+      "fonte": "Ferreiro · 35 ouro + 5 materiais",
+      "nome": "Bruntor's Helm"
+    },
+    {
+      "id": "292",
+      "fonte": "Ferreiro · 35 ouro + 5 materiais",
+      "nome": "Scale Mail"
+    },
+    {
+      "id": "201",
+      "fonte": "Side quest · O Ramo de Erva-Santa",
+      "nome": "Cunning Shot"
+    },
+    {
+      "id": "191",
+      "fonte": "Recompensa · Missão 4 (fim do capítulo)",
+      "nome": "I Have Your Back"
+    },
+    {
+      "id": "186",
+      "fonte": "Side quest · O Que o Vau Guarda",
+      "nome": "Cleave"
+    },
+    {
+      "id": "X120",
+      "fonte": "Side quest · O Que o Vau Guarda",
+      "nome": "Ring of Vorn"
+    },
+    {
+      "id": "X020",
+      "fonte": "Exploração · Acampamento (diário de Rui)",
+      "nome": "Black Journal"
+    },
+    {
+      "id": "306",
+      "fonte": "Recompensa · Missão 3",
+      "nome": "Gapfinder"
+    },
+    {
+      "id": "campanha-viajante",
+      "fonte": "Recompensa · Missão 3 (a viajante)",
+      "nome": "Mira, a Viajante"
+    },
+    {
+      "id": "campanha-elvira",
+      "fonte": "Side quest · Segredo da Bigorna",
+      "nome": "Dona Elvira"
+    }
+  ]
+}

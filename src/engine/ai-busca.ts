@@ -4,7 +4,7 @@
 
 import { Engine, def } from './engine.ts';
 import { AIAprendida } from './ai-aprendida.ts';
-import { comSenso, fragil, ordemRuim } from './ai-senso.ts';
+import { comSenso, fragil, ordemRuim, semCanceladas } from './ai-senso.ts';
 import type { Bot } from './ai-senso.ts';
 import * as MD from './masmorras.ts';
 import type { Answer, IO, OrderOpt, Req, State } from './types.ts';
@@ -72,7 +72,7 @@ function copiar(e: Engine, me: number, seed: number, turnos: number): Engine {
   op.hand = resto.splice(0, n);
   op.deck = resto;
   sim.shuffle(s.players[me].deck);
-  for (const p of [0, 1]) bots.push(comSenso(new AIAprendida(sim, p), sim, p));
+  for (const p of [0, 1]) bots.push(semCanceladas(comSenso(new AIAprendida(sim, p), sim, p)));
   return sim;
 }
 

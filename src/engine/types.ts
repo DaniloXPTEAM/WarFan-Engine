@@ -44,9 +44,22 @@ export interface Temp {
   skill?: number;
 }
 
+/** Habilidade do herói da campanha (a Carta do Destino), escolhida na criação. */
+export type PericiaHeroi = 'powerattack' | 'riposte' | 'stealth' | 'marksmanship' | 'medicine';
+
+export interface HeroiUnit {
+  pericia: PericiaHeroi;
+  /** ATK do golpe à distância (Ordem de Gasto). Só o Patrulheiro tem. */
+  distancia?: number;
+  /** Texto curto para o zoom da carta, ex.: "Guerreiro · Rank 1". */
+  rotulo?: string;
+}
+
 export interface Unit {
   uid: number;
   id: string;
+  /** Só o herói da campanha. */
+  heroi?: HeroiUnit;
   /** Efeitos permanentes (ex.: 'ashveil' = Reação de Morte que prepara Ashveil). */
   perm?: string[];
   owner: number;
@@ -141,7 +154,8 @@ export interface ReactOpt {
 }
 
 export type Req =
-  | { kind: 'order'; player: number; orders: OrderOpt[] }
+  /** `cancelled`: ordens que o jogador começou e cancelou nesta mesma vez (os bots não as repetem). */
+  | { kind: 'order'; player: number; orders: OrderOpt[]; cancelled?: OrderOpt[] }
   | { kind: 'unit'; player: number; prompt: string; uids: number[]; cancel?: boolean; skip?: string; purpose: Purpose; actor?: number }
   | { kind: 'slot'; player: number; owner: number; rank: number; count: number; prompt: string; moving?: number; cancel?: boolean }
   | { kind: 'option'; player: number; prompt: string; options: string[]; cancel?: boolean; purpose?: string }
@@ -154,7 +168,7 @@ export type Answer = number | number[];
 export type Fx =
   | { t: 'sync' }
   | { t: 'phase'; phase: Phase; turn: number }
-  | { t: 'initiative'; rolls: number[][]; winner: number }
+  | { t: 'initiative'; rolls: number[][]; winner: number; bonus?: number[] }
   | { t: 'draw'; player: number; uids: number[] }
   | { t: 'play'; player: number; uid: number; id: string }
   | { t: 'equip'; player: number; uid: number; id: string; unit: number }

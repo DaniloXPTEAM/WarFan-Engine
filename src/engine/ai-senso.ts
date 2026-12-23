@@ -53,6 +53,23 @@ export function ordemRuim(e: Engine, o: OrderOpt, todas: OrderOpt[]): boolean {
   return todas.some((x) => x.kind === 'equip' && x.unitUid === u.uid);
 }
 
+const mesmaOrdem = (a: OrderOpt, b: OrderOpt): boolean =>
+  a.kind === b.kind && a.key === b.key && a.unitUid === b.unitUid && a.cardUid === b.cardUid && a.itemUid === b.itemUid;
+
+/** Não deixa o bot pedir de novo uma ordem que ele começou e cancelou (nenhum alvo valia a pena).
+ *  Sem isto ele a escolhe sem parar e a fase de ordens só acaba no limite de segurança do motor. */
+export function semCanceladas(bot: Bot): Bot {
+  return {
+    async answer(r: Req): Promise<Answer> {
+      if (r.kind !== 'order' || !r.cancelled?.length) return bot.answer(r);
+      const idx = r.orders.map((_, i) => i).filter((i) => !r.cancelled!.some((c) => mesmaOrdem(c, r.orders[i])));
+      if (!idx.length) return -1;
+      const a = await bot.answer({ ...r, orders: idx.map((i) => r.orders[i]) });
+      return typeof a === 'number' && a >= 0 ? idx[a] : a;
+    },
+  };
+}
+
 /** Envolve um bot com as regras básicas. */
 export function comSenso(bot: Bot, e: Engine, me: number): Bot {
   /** Carta que o bot acabou de decidir jogar (para escolher a fileira de entrada). */

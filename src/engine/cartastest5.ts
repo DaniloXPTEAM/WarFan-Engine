@@ -293,3 +293,4 @@ await test('X400 Nature\'s Ally: ficha Animal; X393 Skulk; X395 Tide Turner; X39
 
 console.log(`cartas conferidas: ${pass} ok, ${fails.length} falharam`);
 for (const f of fails) console.log('  FALHOU', f);
+if (fails.length) process.exitCode = 1; // sem isso o CI passa com teste quebrado

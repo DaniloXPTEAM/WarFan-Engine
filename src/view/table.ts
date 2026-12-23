@@ -231,6 +231,7 @@ export class Table {
     let back: THREE.Mesh | undefined;
     let canvas: HTMLCanvasElement | undefined;
     let tex: THREE.CanvasTexture | undefined;
+    const verso = cardBack(owner === this.me);
     if (kind === 'tile') {
       canvas = document.createElement('canvas');
       canvas.width = TILE_W;
@@ -239,13 +240,13 @@ export class Table {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 4;
       front = new THREE.Mesh(this.cardGeo, new THREE.MeshBasicMaterial({ map: tex, alphaMap: cardAlpha(), transparent: true }));
-      back = new THREE.Mesh(this.cardGeo, new THREE.MeshBasicMaterial({ map: cardBack(), alphaMap: cardAlpha(), transparent: true }));
+      back = new THREE.Mesh(this.cardGeo, new THREE.MeshBasicMaterial({ map: verso, alphaMap: cardAlpha(), transparent: true }));
       back.rotation.y = Math.PI;
       group.add(back);
     } else {
-      const fm = new THREE.MeshBasicMaterial({ map: kind === 'card' ? cardTexture(id) : cardBack(), alphaMap: cardAlpha(), transparent: true });
+      const fm = new THREE.MeshBasicMaterial({ map: kind === 'card' ? cardTexture(id) : verso, alphaMap: cardAlpha(), transparent: true });
       front = new THREE.Mesh(this.cardGeo, fm);
-      back = new THREE.Mesh(this.cardGeo, new THREE.MeshBasicMaterial({ map: cardBack(), alphaMap: cardAlpha(), transparent: true }));
+      back = new THREE.Mesh(this.cardGeo, new THREE.MeshBasicMaterial({ map: verso, alphaMap: cardAlpha(), transparent: true }));
       back.rotation.y = Math.PI;
       group.add(back);
     }
@@ -640,7 +641,7 @@ export class Table {
       lc.width = 320;
       lc.height = 80;
       const lg = lc.getContext('2d')!;
-      lg.font = 'bold 44px Georgia, serif';
+      lg.font = 'bold 44px Oxanium, sans-serif';
       lg.textAlign = 'right';
       lg.textBaseline = 'middle';
       lg.fillStyle = 'rgba(0,0,0,0.6)';
@@ -866,7 +867,7 @@ export class Table {
       const wsc = this.worldW(s.sx, s.sy, 0, (s.ch * this.h) / CARD_RATIO / this.w);
       for (let k = 0; k < layers; k++) {
         // as de baixo mostram só a borda clara (miolo do maço); a de cima, o verso
-        const m = new THREE.Mesh(this.cardGeo, new THREE.MeshBasicMaterial({ map: cardBack(), alphaMap: cardAlpha(), transparent: true, color: k === layers - 1 ? 0xffffff : k % 2 ? 0xb8ad98 : 0x8f8676 }));
+        const m = new THREE.Mesh(this.cardGeo, new THREE.MeshBasicMaterial({ map: cardBack(p === this.me), alphaMap: cardAlpha(), transparent: true, color: k === layers - 1 ? 0xffffff : k % 2 ? 0xb8ad98 : 0x8f8676 }));
         // pilha de verdade: cada carta um pouco fora do lugar, uma delas puxada para o lado
         const j = (a: number) => Math.sin((p + 1) * 91.7 + k * 37.3 + a) * 0.5;
         const pulled = k === layers - 3 ? 1 : 0;
@@ -1031,6 +1032,8 @@ export class Table {
     const p0 = o.pos.clone();
     const s0 = o.sc;
     const rz0 = o.rz;
+    // contadores saem de cena enquanto a carta grande estiver na frente (do voo de ida ao de volta)
+    document.body.classList.add('showcard');
     await this.tween(300, (k) => {
       const e = easeOut(k);
       o.pos.lerpVectors(p0, show, e);
@@ -1040,7 +1043,6 @@ export class Table {
     });
     o.glowOn = 1;
     o.glowCol.set(player === this.me ? 0x5fe0ff : 0xff7a50);
-    document.body.classList.add('showcard');
     // fica à mostra 2,2 s (sua) ou 3 s (do oponente); um toque na tela pula
     let skipH: (() => void) | null = null;
     const skip = new Promise<void>((res) => {
@@ -1049,7 +1051,6 @@ export class Table {
     });
     await Promise.race([this.wait(player === this.me ? 2200 : 3000), skip]);
     if (skipH) window.removeEventListener('pointerdown', skipH, { capture: true });
-    document.body.classList.remove('showcard');
     o.glowOn = 0;
     o.pos.add(this.hudDelta);
     o.hud = false;
@@ -1065,6 +1066,8 @@ export class Table {
       o.rz = THREE.MathUtils.lerp(0, o.trz, e);
     });
     o.locked = 0;
+    // uma ação ainda aberta continua grande na tela
+    if (!this.actions.length) document.body.classList.remove('showcard');
     this.burst(o.tpos, 0xffe2a0, 16, 0.08);
     this.shake = Math.max(this.shake, 0.06);
   }
@@ -1135,6 +1138,7 @@ export class Table {
     // a reação fica um pouco deslocada, por cima da ação que ela interrompeu
     const to = this.toWorld(ax - 0.05 * n, ay + 0.05 * n, HAND_Z + 0.2 * n);
     const tsc = this.worldW(ax, ay, HAND_Z, (ah * this.h) / CARD_RATIO / this.w);
+    document.body.classList.add('showcard');
     await this.tween(380, (k) => {
       const e = easeOut(k);
       o!.pos.lerpVectors(from, to, e);
@@ -1145,7 +1149,6 @@ export class Table {
     });
     o.glowOn = 1;
     o.glowCol.set(owner === this.me ? 0x5fe0ff : 0xff7a50);
-    document.body.classList.add('showcard');
     await this.wait(650);
   }
 
@@ -1153,7 +1156,6 @@ export class Table {
     const i = this.actions.map((a) => a.uid).lastIndexOf(uid);
     if (i < 0) return;
     const [o] = this.actions.splice(i, 1);
-    if (!this.actions.length) document.body.classList.remove('showcard');
     this.flying.add(o);
     const from = o.pos.clone();
     const s = this.pileSpot(o.owner, 'discard');
@@ -1169,6 +1171,7 @@ export class Table {
     });
     this.flying.delete(o);
     this.dispose(o);
+    if (!this.actions.length) document.body.classList.remove('showcard');
     this.sync();
   }
 
@@ -1307,7 +1310,7 @@ export class Table {
         const cx = (i % 5) * 204.8 + 102.4;
         const cy = Math.floor(i / 5) * 256 + 150;
         g.fillStyle = '#1a1008';
-        g.font = 'bold 84px Georgia, serif';
+        g.font = 'bold 84px Oxanium, sans-serif';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.fillText(String(i + 1), cx, cy);
@@ -1338,7 +1341,7 @@ export class Table {
       g.fillStyle = '#000';
       g.fillRect(0, 0, 1024, 1024);
       g.fillStyle = '#fff';
-      g.font = 'bold 84px Georgia, serif';
+      g.font = 'bold 84px Oxanium, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       for (let i = 0; i < 20; i++) {
@@ -1924,6 +1927,7 @@ export class Table {
   }
 
   clearAll(): void {
+    document.body.classList.remove('showcard');
     for (const m of this.rankMarks) this.scene.remove(m);
     this.rankMarks = [];
     this.rankSig = '';

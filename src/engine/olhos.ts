@@ -46,30 +46,37 @@ async function stun(e: Engine, u: Unit): Promise<void> {
 }
 const foes = (e: Engine, u: Unit, n: number) => e.foeUnits(u.owner).filter((x) => e.dist(u, x) <= n + (u.id === 'X168' ? 1 : 0) && !e.warded(x, u.owner));
 
+/** Redu Tam: em vez de morrer, vira Demônio para sempre. */
+async function viraDemonio(e: Engine, v: Unit): Promise<void> {
+  v.perm = [...(v.perm ?? []), 'trait:Daemon', 'planar'];
+  v.permAtk = (v.permAtk ?? 0) + 5;
+  v.permAc = (v.permAc ?? 0) + 6;
+  v.permHp = (v.permHp ?? 0) + 1;
+  if (!SN.woundsLocked(v)) v.wounds = 0;
+  await e.emit({ t: 'ability', unit: v.uid, text: 'Vira Demônio!' });
+}
+
+/** Reações dos outros a um Servo seu que morre: Firam e Sanai ganham uma Carga, Carr avança. */
+async function reagemAoServo(e: Engine, v: Unit): Promise<void> {
+  for (const x of e.units(v.owner)) {
+    if (x === v || !e.canAct(x)) continue;
+    if (x.id === O.firam || x.id === O.sanai) addCharge(x);
+    if (x.id === O.carr && e.pos(x).r > 0) await e.moveUnit(x, -1, v.owner);
+  }
+}
+
 /** Matar como custo (ou por alguém seu): dispara as reações de Servo (Redu Tam, Winti, Carr, Firam, Sanai). */
 export async function payKill(e: Engine, v: Unit): Promise<void> {
   const p = v.owner;
   if (v.id === O.tam && !e.hasTrait(v, 'Daemon') && e.canAct(v)) {
-    v.perm = [...(v.perm ?? []), 'trait:Daemon', 'planar'];
-    v.permAtk = (v.permAtk ?? 0) + 5;
-    v.permAc = (v.permAc ?? 0) + 6;
-    v.permHp = (v.permHp ?? 0) + 1;
-    if (!SN.woundsLocked(v)) v.wounds = 0;
-    await e.emit({ t: 'ability', unit: v.uid, text: 'Vira Demônio!' });
+    await viraDemonio(e, v);
     return;
   }
   const thrall = e.hasTrait(v, 'Thrall');
   if (v.id === O.winti && e.canAct(v) && e.rangedTargets(v).length) await e.strike(v, { ranged: true, base: 4 });
   const draws = v.id === O.carr && e.canAct(v);
   if (draws) v.banish = true;
-  if (thrall) {
-    for (const x of e.units(p)) {
-      if (x === v || !e.canAct(x)) continue;
-      if (x.id === O.firam) addCharge(x);
-      if (x.id === O.sanai) addCharge(x);
-      if (x.id === O.carr && e.pos(x).r > 0) await e.moveUnit(x, -1, p);
-    }
-  }
+  if (thrall) await reagemAoServo(e, v);
   v.limited.push('paid');
   if (e.inPlay(v)) await e.kill(v);
   if (draws) await e.drawCards(p, 1);
@@ -394,17 +401,6 @@ export async function item(e: Engine, p: number, u: Unit, it: Item, key: string)
   return undefined;
 }
 
-/** Alizeh: Servo morto pelo oponente dispara as mesmas reações como se fosse custo seu. */
-export async function afterDeath(e: Engine, u: Unit): Promise<void> {
-  if (u.limited.includes('paid') || u.owner === e.s.active || !e.hasTrait(u, 'Thrall')) return;
-  if (!e.units(u.owner).some((x) => x.id === O.alizeh)) return;
-  for (const x of e.units(u.owner)) {
-    if (!e.canAct(x)) continue;
-    if (x.id === O.firam || x.id === O.sanai) addCharge(x);
-    if (x.id === O.carr && e.pos(x).r > 0) await e.moveUnit(x, -1, u.owner);
-  }
-}
-
 /** Urshambi, Reação: depois de uma falha crítica num golpe corpo a corpo a até 2 fileiras (3 com Warlord Mercenário), golpeia quem falhou. */
 export async function afterCritFail(e: Engine, a: Unit): Promise<void> {
   for (const u of e.units().filter((x) => x.id === O.urshambi && x !== a)) {
@@ -504,67 +500,47 @@ export async function afterWounded(e: Engine, t: Unit): Promise<void> {
   await e.emit({ t: 'sync' });
 }
 
-export function beforeDeath(u: Unit): void {
+export async function beforeDeath(e: Engine, u: Unit): Promise<void> {
   // Mistress Flavia sai do jogo.
   if (u.id === O.flavia) u.banish = true;
+  await alizeh(e, u);
 }
 
 /**
- * Princess Alizeh: quando um inimigo mata um Servo seu (qualquer personagem com o traço Servo/Thrall),
- * os seus personagens podem usar as Reações impressas "Antes de ser morto como pagamento de uma ação"
- * como se o Servo tivesse morrido como pagamento.
- * Isso vale para QUALQUER personagem com o traço Thrall que tenha essa reação impressa.
+ * Princess Alizeh: quando um personagem inimigo mata um Servo seu, as Reações impressas que valem
+ * para morte como pagamento de uma ação (ou por um personagem seu) também valem.
+ * `foekill` é posto pelo motor quando quem mata é um personagem inimigo.
  */
-export async function alizehBefore(e: Engine, t: Unit, n: number, src: Unit | null): Promise<number> {
-  if (!src || src.owner === t.owner || !e.hasTrait(t, 'Thrall') || t.wounds + n < e.hp(t) || t.limited.includes('paid')) return n;
+async function alizeh(e: Engine, t: Unit): Promise<void> {
+  if (!t.limited.includes('foekill') || t.limited.includes('paid') || t.limited.includes('alizeh') || !e.hasTrait(t, 'Thrall')) return;
   const al = e.units(t.owner).find((x) => x.id === O.alizeh && e.canAct(x));
-  if (!al) return n;
+  if (!al) return;
+  t.limited.push('alizeh', 'reagindo'); // uma vez só; ele só sai da mesa depois das reações
+  try {
+    await reacoesDeAlizeh(e, t, al);
+  } finally {
+    t.limited = t.limited.filter((k) => k !== 'reagindo');
+  }
+}
 
-  // Verifica se o Servo que vai morrer tem uma reação "Antes de ser morto como pagamento"
-  // As reações conhecidas são baseadas no ID do personagem (texto impresso na carta).
-  const defT = def(t.id);
-  const text = defT.text;
-
-  // Redu Tam (X192): vira Demônio e não morre
-  if (t.id === O.tam && !e.hasTrait(t, 'Daemon') && e.canAct(t) && text.includes('killed as part of an action') && text.includes('Daemon')) {
-    const c = await e.askReact(t.owner, `${e.name(t)} vai morrer. Reagir?`, [{ label: 'Alizeh: Redu Tam reage como se morresse como pagamento (vira Demônio e não morre)', unitUid: al.uid }]);
-    if (c === 0) {
-      t.perm = [...(t.perm ?? []), 'trait:Daemon', 'planar'];
-      t.permAtk = (t.permAtk ?? 0) + 5;
-      t.permAc = (t.permAc ?? 0) + 6;
-      t.permHp = (t.permHp ?? 0) + 1;
-      if (!SN.woundsLocked(t)) t.wounds = 0;
-      await e.emit({ t: 'ability', unit: t.uid, text: 'Vira Demônio!' });
-      return 0;
+async function reacoesDeAlizeh(e: Engine, t: Unit, al: Unit): Promise<void> {
+  const pergunta = async (label: string) => (await e.askReact(t.owner, `${e.name(t)} vai morrer. Reagir?`, [{ label, unitUid: al.uid }])) === 0;
+  if (t.id === O.tam && !e.hasTrait(t, 'Daemon') && e.canAct(t)) {
+    if (await pergunta('Alizeh: Redu Tam vira Demônio em vez de morrer')) {
+      await viraDemonio(e, t);
+      t.limited = t.limited.filter((k) => k !== 'foekill' && k !== 'alizeh');
+      t.limited.push('survive');
+      return;
     }
   }
-
-  // Winti (X194): golpe à distância +4
-  if (t.id === O.winti && e.canAct(t) && e.rangedTargets(t).length && text.includes('killed as part of an action') && text.includes('ranged strike')) {
-    const c = await e.askReact(t.owner, `${e.name(t)} vai morrer. Reagir?`, [{ label: 'Alizeh: Winti reage como se morresse como pagamento (golpe à distância +4)', unitUid: al.uid }]);
-    if (c === 0) {
-      await e.strike(t, { ranged: true, base: 4 });
-      if (!e.inPlay(t)) return 0;
-    }
+  await reagemAoServo(e, t);
+  if (t.id === O.carr && e.canAct(t) && (await pergunta('Alizeh: Redu Carr sai do jogo depois de morrer e você compra uma carta'))) {
+    t.banish = true;
+    await e.drawCards(t.owner, 1);
   }
-
-  // Qualquer outro Thrall com reação "Before ... killed as part of an action's payment"
-  // Se não for Tam nem Winti, marcamos para afterDeath processar (Carr, Firam, Sanai, etc.)
-  // mas também permitimos que o jogador escolha se há outras reações genéricas.
-  if (t.id !== O.tam && t.id !== O.winti && text.includes('killed as part of an action')) {
-    const c = await e.askReact(t.owner, `${e.name(t)} vai morrer. Reagir?`, [{ label: `Alizeh: ${e.name(t)} reage como se morresse como pagamento`, unitUid: al.uid }]);
-    if (c === 0) {
-      // O jogador escolheu reagir - marcamos para afterDeath processar efeitos pós-morte
-      t.limited.push('alizeh');
-      return n;
-    }
+  if (t.id === O.winti && e.canAct(t) && e.rangedTargets(t).length && (await pergunta('Alizeh: Winti faz um golpe à distância +4 antes de morrer'))) {
+    await e.strike(t, { ranged: true, base: 4 });
   }
-
-  // Carr: removido do jogo depois de morrer; compra uma carta (em afterDeath).
-  if (t.id === O.carr && e.canAct(t)) t.banish = true;
-  // Para os demais (Firam, Sanai, etc.), marcamos para afterDeath
-  t.limited.push('alizeh');
-  return n;
 }
 
 /** Olho da Vontade: aumenta a CD de um teste feito por um personagem a até 3 fileiras. */

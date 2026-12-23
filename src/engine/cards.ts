@@ -2,6 +2,7 @@
 // Dados lidos das imagens das cartas; textos traduzidos para consulta. Uso particular.
 
 import { TEXTOS_PT } from './textos-pt.ts';
+import type { HeroiUnit } from './types.ts';
 
 export type Klass = 'cleric' | 'fighter' | 'rogue' | 'wizard' | 'classless';
 export type Faction = 'forges' | 'nothrog' | 'deverenian' | 'mercenary' | 'freekingdoms' | 'elves' | 'chosen';
@@ -594,6 +595,9 @@ export interface DeckDef {
   /** Exército inicial: [fileira 1], [fileira 2], [fileira 3]. */
   army: string[][];
   color: string;
+  /** Campanha: o Warlord deste deck é o herói. Entra como Warlord mesmo que a carta não seja,
+   *  com a habilidade escolhida e bônus permanentes (PV, ATK e CA) sobre a carta. */
+  heroi?: HeroiUnit & { hp?: number; atk?: number; ca?: number };
 }
 
 export const DECKS: DeckDef[] = [
@@ -605,13 +609,13 @@ export const DECKS: DeckDef[] = [
     army: [['X002','X002','X002'],['X148','X148'],['VEX01']],
   },
   {
-    key: 'jarra', name: 'Elfos', subtitle: 'Zarra, a Sombra', faction: 'elves', warlord: 'ZARRA', color: '#4a8fa5',
+    key: 'jarra', name: 'Crepúsculo', subtitle: 'Zarra, a Sombra', faction: 'elves', warlord: 'ZARRA', color: '#4a8fa5',
     // Ladina/Maga elfa: golpes à distância + magias. Montado por simulação com elfos ladinos/magos.
     cards: [['ZARRA', 1], ['X134', 1], ['X002', 3], ['X008', 1], ['X085', 1], ['057', 1], ['068', 1], ['071', 1], ['X050', 1], ['X057', 1], ['X093', 2], ['X118', 1], ['X146', 1], ['X148', 1], ['X220', 2], ['062', 2], ['X011', 1], ['X015', 1], ['305', 2], ['319', 1], ['306', 2], ['X009', 2], ['303', 2], ['X024', 1], ['X140', 1], ['309', 1], ['201', 2], ['198', 1], ['240', 1], ['230', 1], ['216', 1], ['224', 1], ['219', 1], ['232', 1], ['X059', 1], ['X199', 1], ['214', 1], ['X159', 1], ['X084', 1], ['YS12', 1]],
     army: [['X002','X002','X002'],['X093','X093'],['ZARRA']],
   },
   {
-    key: 'thalaasa', name: 'Elfos Aquáticos', subtitle: 'Thalaasa, a Maré Vaneris', faction: 'elves', warlord: 'FEL13', color: '#2f7fb8',
+    key: 'thalaasa', name: 'Crepúsculo das Marés', subtitle: 'Thalaasa, a Maré Vaneris', faction: 'elves', warlord: 'FEL13', color: '#2f7fb8',
     // Baralho HB do Felipe: elfos aquáticos Vaneris + magias de Água (Gelo) e itens FEL.
     cards: [['FEL13', 1], ['X002', 3], ['FEL12', 3], ['FEL11', 2], ['X010', 2], ['X146', 2], ['FEL10', 3], ['X157', 3], ['X115', 1], ['FEL09', 2], ['X036', 1], ['FEL08', 1],
       ['FEL01', 1], ['FEL02', 2], ['FEL03', 2], ['X120', 1], ['319', 1],
@@ -636,31 +640,31 @@ export const DECKS: DeckDef[] = [
     army: [['X238', 'X238', 'X238'], ['X185', 'X239'], ['X223']],
   },
   {
-    key: 'anoes', name: 'Forjas Anãs', subtitle: 'Por Rockhome!', faction: 'forges', warlord: '038', color: '#c9a24a',
+    key: 'anoes', name: 'Clãs das Forjas', subtitle: 'Por Rockhome!', faction: 'forges', warlord: '038', color: '#c9a24a',
     cards: [['047', 3], ['038', 1], ['045', 3], ['046', 3], ['042', 3], ['036', 3], ['035', 3], ['031', 3], ['030', 3], ['299', 3], ['351', 2],
       ['339', 1], ['346', 3], ['269', 1], ['282', 3], ['263', 2], ['177', 3], ['171', 3], ['170', 3], ['165', 1]],
     army: [['047', '030', '047'], ['045', '036'], ['038']],
   },
   {
-    key: 'nothrog', name: 'Legiões Nothrog', subtitle: 'Rio de Sangue', faction: 'nothrog', warlord: '154', color: '#4e9a4a',
+    key: 'nothrog', name: 'Legiões da Ferrugem', subtitle: 'Rio de Sangue', faction: 'nothrog', warlord: '154', color: '#4e9a4a',
     cards: [['154', 1], ['149', 3], ['141', 3], ['153', 1], ['145', 2], ['143', 3], ['136', 2], ['135', 3], ['133', 3], ['144', 3], ['291', 3],
       ['290', 2], ['288', 1], ['282', 2], ['279', 3], ['299', 3], ['195', 3], ['194', 2], ['247', 2], ['190', 1], ['186', 2], ['240', 2]],
     army: [['141', '133', '141'], ['149', '144'], ['154']],
   },
   {
-    key: 'deveren', name: 'Império Deveren', subtitle: 'Missionários da Tempestade', faction: 'deverenian', warlord: '006', color: '#b8322c',
+    key: 'deveren', name: 'Império de Aurivale', subtitle: 'Missionários da Tempestade', faction: 'deverenian', warlord: '006', color: '#b8322c',
     cards: [['006', 1], ['002', 3], ['020', 3], ['023', 3], ['018', 3], ['012', 3], ['011', 1], ['109', 2], ['007', 3], ['005', 3],
       ['299', 3], ['292', 3], ['349', 3], ['290', 2], ['281', 1], ['191', 3], ['252', 1], ['187', 3], ['240', 3], ['251', 3]],
     army: [['002', '002', '002'], ['020', '020'], ['006']],
   },
   {
-    key: 'mercenarios', name: 'Guildas Mercenárias', subtitle: 'Sob a Lua de Sangue', faction: 'mercenary', warlord: '098', color: '#2f7fa8',
+    key: 'mercenarios', name: 'Guildas da Sucata', subtitle: 'Sob a Lua de Sangue', faction: 'mercenary', warlord: '098', color: '#2f7fa8',
     cards: [['098', 1], ['104', 3], ['130', 2], ['129', 3], ['122', 3], ['121', 3], ['119', 3], ['109', 3], ['103', 1], ['100', 3],
       ['349', 3], ['309', 1], ['306', 3], ['303', 2], ['214', 3], ['212', 3], ['210', 3], ['247', 2], ['204', 1], ['201', 2], ['198', 2]],
     army: [['104', '104', '104'], ['130', '130'], ['098']],
   },
   {
-    key: 'lobisomem', name: 'Reinos Livres', subtitle: 'Os Licantropos de Yscar', faction: 'freekingdoms', warlord: '075', color: '#7a8f3a',
+    key: 'lobisomem', name: 'Aldeias de Lumeira', subtitle: 'Os Licantropos de Yscar', faction: 'freekingdoms', warlord: '075', color: '#7a8f3a',
     cards: [['075', 1], ['074', 3], ['087', 3], ['088', 3], ['080', 3], ['096', 3], ['085', 3], ['091', 3], ['093', 1], ['079', 1],
       ['250', 3], ['181', 2], ['176', 3], ['175', 2], ['171', 3], ['168', 2], ['169', 3], ['243', 2], ['242', 2],
       ['265', 1], ['305', 1], ['274', 1], ['303', 1]],
@@ -674,14 +678,14 @@ export const DECKS: DeckDef[] = [
     army: [['104', '104', '104'], ['130', '130'], ['106']],
   },
   {
-    key: 'barrow', name: 'Ramos Élficos', subtitle: 'Eu conjuro mísseis mágicos', faction: 'elves', warlord: '061', color: '#6a4fa0',
+    key: 'barrow', name: 'Corte do Crepúsculo', subtitle: 'Eu conjuro mísseis mágicos', faction: 'elves', warlord: '061', color: '#6a4fa0',
     cards: [['061', 1], ['054', 3], ['057', 2], ['052', 2], ['053', 3], ['062', 3], ['115', 3], ['066', 3], ['068', 2], ['071', 3],
       ['319', 3], ['325', 1], ['350', 1], ['327', 1],
       ['216', 3], ['219', 1], ['243', 3], ['224', 3], ['227', 3], ['230', 3], ['232', 3]],
     army: [['054', '054', '054'], ['057', '057'], ['061']],
   },
   {
-    key: 'terak', name: 'Reinos Livres', subtitle: 'Terak, o Justiceiro', faction: 'freekingdoms', warlord: 'A854', color: '#c9a227',
+    key: 'terak', name: 'Aldeias de Lumeira', subtitle: 'Terak, o Justiceiro', faction: 'freekingdoms', warlord: 'A854', color: '#c9a227',
     // Lista do torneio "June Ancients '24" (Kamacausey, sagaofthestorm.com/terak-justicebringer), copiada como está (51 cartas).
     cards: [['A854', 1], ['TK01', 1], ['TK02', 3], ['TK03', 3], ['TK04', 3], ['TK05', 3], ['TK06', 3], ['088', 3], ['TK07', 2], ['TK08', 3],
       ['TK09', 3], ['279', 2], ['TK10', 1], ['TK11', 2], ['TK12', 1],
@@ -726,13 +730,13 @@ export const DECKS: DeckDef[] = [
     army: [['X215', 'X215', 'X215'], ['X162', 'X004'], ['FEL15']],
   },
   {
-    key: 'chosen', name: 'The Chosen', subtitle: 'Princess Alizeh', faction: 'chosen', warlord: 'X184', color: '#5b2a5e',
+    key: 'chosen', name: 'Voz Enterrada', subtitle: 'Princess Alizeh', faction: 'chosen', warlord: 'X184', color: '#5b2a5e',
     // Lista de torneio "May Ancients 23" (discgolf), 50 cartas.
     cards: [['X184', 1], ['X187', 3], ['X185', 1], ['X186', 1], ['X188', 3], ['X189', 2], ['X190', 3], ['X191', 3], ['X192', 3], ['X193', 2], ['X194', 2], ['X195', 1], ['X196', 1], ['X197', 1], ['X198', 3], ['X204', 2], ['X199', 2], ['X200', 3], ['X201', 1], ['X203', 3], ['X114', 3], ['X141', 3], ['X202', 3]],
     army: [['X187', 'X187', 'X187'], ['X194', 'X186'], ['X184']],
   },
   {
-    key: 'yscar', name: 'Mercenários', subtitle: 'Yscar the Elder', faction: 'mercenary', warlord: 'YS01', color: '#8a6d3b',
+    key: 'yscar', name: 'Catadores da Sucata', subtitle: 'Yscar the Elder', faction: 'mercenary', warlord: 'YS01', color: '#8a6d3b',
     // Lista do torneio "June Ancients '24" (ChrisVac, sagaofthestorm.com/yscar-the-elder), 50 cartas, mais uma cópia de cada
     // carta "Lycanthrope only" que faltava nela (Bear, Tiger e Elephant Form, Yscar's Rage, Rabid Bite, Assault on Mourn): 56.
     cards: [['YS01', 1], ['YS02', 1], ['130', 3], ['YS03', 1], ['104', 3], ['YS04', 2], ['YS05', 3], ['YS06', 1], ['YS07', 3], ['YS08', 3],
@@ -1310,7 +1314,7 @@ export const TRAIT_PT: Record<string, string> = {
 export const isFaction = (c: CardDef, f?: Faction) => !!f && (c.faction === f || c.faction2 === f);
 export const sharesFaction = (a: CardDef, b: CardDef) => isFaction(a, b.faction) || isFaction(a, b.faction2);
 
-export const FACTION_NAMES: Record<Faction, string> = { chosen: 'The Chosen', forges: 'Forjas Anãs', nothrog: 'Legiões Nothrog', deverenian: 'Império Deveren', mercenary: 'Guildas Mercenárias', freekingdoms: 'Reinos Livres', elves: 'Ramos Élficos' };
+export const FACTION_NAMES: Record<Faction, string> = { chosen: 'Voz Enterrada', forges: 'Clãs das Forjas', nothrog: 'Legiões da Ferrugem', deverenian: 'Império de Aurivale', mercenary: 'Guildas da Sucata', freekingdoms: 'Aldeias de Lumeira', elves: 'Corte do Crepúsculo' };
 
 declare const __BUILD_ID__: string;
 /** Parâmetro de versão das imagens de carta: cada build muda, então o navegador não usa a imagem antiga do cache. */

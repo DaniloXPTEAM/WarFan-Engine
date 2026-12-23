@@ -2,16 +2,17 @@
 // Rodar: node src/engine/cartastest.ts
 
 import { comSenso, ordemRuim } from './ai-senso.ts';
+import { criarIA } from './ai-fabrica.ts';
 import { Engine, def, sanitizeFor } from './engine.ts';
 import { TEXTOS_PT } from './textos-pt.ts';
-import { CARDS, DECKS, armyCandidates, cardAllowed, checkDeck } from './cards.ts';
+import { CARDS, DECKS, armyCandidates, cardAllowed, checkDeck, registerDeck } from './cards.ts';
 import { afterDraw, afterPass, crOf, firstTurn, handBonus } from './masmorras.ts';
 import { ability, onEnter, traitValue } from './novas.ts';
 import { ACTS as NVACTS } from './novas.ts';
 import * as HB from './hb.ts';
 import * as FX from './fx.ts';
 import type { CardDef } from './cards.ts';
-import type { Answer, Card, IO, Req, Unit } from './types.ts';
+import type { Answer, Card, IO, PericiaHeroi, Req, Unit } from './types.ts';
 
 /** Ids reais do jogo (antes de os testes criarem cartas de mentira). */
 const REAL_IDS = new Set(Object.keys(CARDS));
@@ -4329,6 +4330,20 @@ await test('Bots: mago e Warlord mago não avançam; recuam se estiverem na fren
   ok(k === 0, 'e escolhe recuar');
 });
 
+// Rustiq manda mover um Elfo que está na frente; a regra de posição cancela a escolha do alvo.
+await test('Bots: ordem cancelada não é pedida de novo (travava a fase de ordens)', async () => {
+  const t = game([['UND'], ['V1'], ['X259']], [['V1'], ['WL']]);
+  const bot = criarIA(t.e, 0, 'normal');
+  let pedidos = 0;
+  t.e.ask = async (r) => {
+    if (r.player !== 0) return r.kind === 'order' ? -1 : 0;
+    if (r.kind === 'order') pedidos++;
+    return bot.answer(r);
+  };
+  await t.e.orderPhase();
+  ok(pedidos < 10, `o bot pediu ${pedidos} ordens numa só fase`);
+});
+
 // ------------------------------------------------------------------ Decks de 17/12/2026 (deck17.ts)
 await test("Fo'ttr'ak'ka: Nothrogs feridos golpeiam uma fileira a mais; +1 PV depois dos ferimentos", async () => {
   vanilla('NOT1', 1, { faction: 'nothrog' });
@@ -5242,5 +5257,119 @@ await test('Expansão: Close Wounds e Revitalizing Roots curam; Spit Fire existe
   ok(!!NVACTS.X415 && !!NVACTS.X426 && !!NVACTS.X385, 'Lightning Blast, Fireball e Spit Fire registradas');
 });
 
+// ------------------------------------------------------------------ Princess Alizeh (X184): Servo morto por inimigo
+const cargas = (u: Unit) => (u.perm ?? []).filter((k) => k === 'charge').length;
+
+await test('Alizeh: Servo morto por inimigo dispara as reações impressas (Tam, Winti, Carr, Firam, Sanai)', async () => {
+  const t = game([['X192', 'X194'], ['X190', 'X191'], ['X184']], [['V3', 'V3'], ['WL']]);
+  const [tam, winti] = t.a[0];
+  const [carr, firam] = t.a[1];
+  const foe = t.b[0][0];
+  const feridas = () => t.b.flat().reduce((s, x) => s + x.wounds, 0);
+
+  await t.e.applyWounds(tam, 5, foe);
+  ok(t.e.inPlay(tam) && t.e.hasTrait(tam, 'Daemon') && tam.wounds === 0, 'Redu Tam vira Demônio em vez de morrer');
+  ok(cargas(firam) === 0, 'sem morte, Firam não ganha Carga');
+
+  const antes = feridas();
+  await t.e.applyWounds(winti, 5, foe);
+  ok(!t.e.inPlay(winti), 'Winti morre');
+  ok(feridas() > antes, 'Winti golpeia à distância +4 antes de morrer');
+  ok(cargas(firam) === 1, 'Firam ganha uma Carga');
+  ok(t.e.pos(carr).r === 0, 'Carr avança uma fileira');
+
+  const mao = t.e.s.players[0].hand.length;
+  await t.e.applyWounds(carr, 5, foe);
+  ok(!t.e.inPlay(carr) && !t.e.s.players[0].discard.some((c) => c.id === 'X190'), 'Carr sai do jogo');
+  ok(t.e.s.players[0].hand.length === mao + 1, 'e você compra uma carta');
+  ok(cargas(firam) === 2, 'mais uma Carga no Firam');
+});
+
+await test('Alizeh: vale para morte direta por inimigo; não vale sem personagem inimigo nem sem Alizeh', async () => {
+  let t = game([['X194'], ['X191'], ['X184']], [['V3'], ['WL']]);
+  await t.e.kill(t.a[0][0], t.b[0][0]);
+  ok(cargas(t.a[1][0]) === 1, 'morte direta por personagem inimigo dispara');
+  t = game([['X194'], ['X191'], ['X184']], [['V3'], ['WL']]);
+  await t.e.kill(t.a[0][0]);
+  ok(cargas(t.a[1][0]) === 0 && t.asked.length === 0, 'sem personagem inimigo não dispara');
+  t = game([['X194'], ['X191'], ['WL']], [['V3'], ['WL']]);
+  await t.e.applyWounds(t.a[0][0], 5, t.b[0][0]);
+  ok(cargas(t.a[1][0]) === 0 && t.asked.length === 0, 'sem Alizeh não dispara');
+});
+
+// ------------------------------------------------------------------ herói da campanha (a Carta do Destino)
+vanilla('HEROI', 1, { skill: 5, hp: 3 });
+const heroi = (u: Unit, pericia: PericiaHeroi, distancia?: number) => {
+  u.warlord = true;
+  u.heroi = { pericia, distancia };
+};
+
+await test('Herói: o deck da campanha faz da carta sorteada o Warlord, com a habilidade e os bônus', async () => {
+  registerDeck({
+    key: 'teste-heroi', name: 'Teste', subtitle: '', faction: 'mercenary', warlord: 'HEROI', color: '#000',
+    cards: [['HEROI', 1], ['V2', 3], ['V3', 3]], army: [['V2'], [], ['HEROI']],
+    heroi: { pericia: 'riposte', rotulo: 'x', hp: 5, atk: 2, ca: 3 },
+  });
+  const e = new Engine({ ask: async () => 0, fx: async () => {} }, ['teste-heroi', 'nothrog'], { rng: () => 0.5 });
+  const h = e.units(0).find((u) => u.id === 'HEROI')!;
+  ok(h.warlord && h.heroi?.pericia === 'riposte', 'é o Warlord e tem a habilidade');
+  ok(e.hp(h) === 8 && e.ac(h) === 13 && e.atkBonus(h) === 2, `bônus aplicados (PV ${e.hp(h)}, CA ${e.ac(h)}, ATK ${e.atkBonus(h)})`);
+});
+
+await test('Herói: Contra-ataque fere o atacante; Furtividade cancela o golpe', async () => {
+  let t = game([['HEROI']], [['V3'], ['WL']]);
+  heroi(t.a[0][0], 'riposte');
+  t.roll = 15; // 15 + 5 de perícia = 20 (o golpe inimigo, 15 + 3, também acerta)
+  let r = rolls(t);
+  await t.e.strike(t.b[0][0], { target: t.a[0][0] });
+  ok(saves(r).some((x) => x.label === 'Teste de Contra-ataque' && x.ok), 'teste passou');
+  ok(t.b[0][0].wounds === 1, '1 ferimento no atacante');
+
+  t = game([['HEROI']], [['V3'], ['WL']]);
+  heroi(t.a[0][0], 'stealth');
+  t.roll = 15;
+  r = rolls(t);
+  await t.e.strike(t.b[0][0], { target: t.a[0][0] });
+  ok(t.a[0][0].wounds === 0 && strikes(r).length === 0, 'golpe cancelado antes da rolagem');
+  await t.e.strike(t.b[0][0], { target: t.a[0][0] });
+  ok(t.a[0][0].wounds === 1, 'só uma vez por turno');
+});
+
+await test('Herói: Ataque Poderoso soma 1 ferimento; teste falho não soma', async () => {
+  for (const [roll, feridas] of [[15, 2], [14, 1]]) {
+    const t = game([['HEROI']], [['V3'], ['WL']]);
+    heroi(t.a[0][0], 'powerattack');
+    t.roll = roll;
+    await t.e.strike(t.a[0][0], { target: t.b[0][0] });
+    ok(t.b[0][0].wounds === feridas, `d20 ${roll}: ${t.b[0][0].wounds} ferimento(s)`);
+  }
+});
+
+await test('Herói: Patrulheiro atira à distância, com Pontaria', async () => {
+  const t = game([['V1'], ['HEROI']], [['V3'], ['WL']]);
+  const h = t.a[1][0];
+  heroi(h, 'marksmanship', 2);
+  t.roll = 15;
+  const r = rolls(t);
+  ok(await order(t, h, 'heroi-tiro'), 'atirou');
+  ok(strikes(r)[0]?.bonus === 7, `+2 do tiro e +5 da Pontaria (deu ${strikes(r)[0]?.bonus})`);
+  ok(h.orient === 'spent', 'fica gasto');
+});
+
+await test('Herói: Medicina trata a própria fileira, 1× por turno e sem gastar', async () => {
+  const t = game([['HEROI', 'V1', 'V1'], ['V2'], ['WL']]);
+  const [h, amigo] = t.a[0];
+  heroi(h, 'medicine');
+  ok(!offered(t, h, 'heroi-medicina'), 'sem ferido, sem ordem');
+  t.a[1][0].wounds = 1;
+  ok(!offered(t, h, 'heroi-medicina'), 'ferido em outra fileira não conta');
+  amigo.wounds = 2;
+  aim(t, amigo);
+  ok(await order(t, h, 'heroi-medicina'), 'tratou');
+  ok(amigo.wounds === 1 && h.orient === 'ready', 'um ferimento a menos, sem gastar');
+  ok(!offered(t, h, 'heroi-medicina'), 'só uma vez por turno');
+});
+
 console.log(`cartas conferidas: ${pass} ok, ${fails.length} falharam`);
 for (const f of fails) console.log('  FALHOU', f);
+if (fails.length) process.exitCode = 1; // sem isso o CI passa com teste quebrado

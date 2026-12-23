@@ -765,7 +765,7 @@ export const ACTS: Record<string, Act> = {
           await e.applyWounds(t, 1, u);
           await e.emit({ t: 'ability', unit: t.uid, text: '1 ferimento (Vengeance)' });
         } else if (t.orient === 'stunned') {
-          await e.kill(t);
+          await e.kill(t, u);
           await e.emit({ t: 'ability', unit: t.uid, text: 'Destruído (Vengeance)' });
         }
       });

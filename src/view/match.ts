@@ -7,17 +7,23 @@ import type { Engine } from '../engine/engine.ts';
 import type { Answer, Fx, OrderOpt, Req, State, Unit } from '../engine/types.ts';
 import { sfx, playMusic } from '../audio.ts';
 import { bindVolume, diceColor, volumeHtml } from '../ui/volume.ts';
-import { portraitStyle, cardBack } from './assets.ts';
+import { portraitStyle, cardBack, backVersion } from './assets.ts';
 
 let backCache = '';
+let backCacheDe = -1;
 /** Verso da carta como imagem pequena, para mostrar a mão dos outros jogadores nas etiquetas. */
 function backUrl(): string {
-  if (!backCache) backCache = (cardBack().image as HTMLCanvasElement).toDataURL('image/jpeg', 0.6);
+  const img = cardBack(false).image as HTMLCanvasElement;
+  if (backCacheDe !== backVersion) {
+    backCache = img.toDataURL('image/jpeg', 0.6);
+    backCacheDe = backVersion;
+  }
   return backCache;
 }
 import { bindKeywords, cardZoomHtml } from './zoom.ts';
 import { Table } from './table.ts';
 import { crOf } from '../engine/masmorras.ts';
+import { NOME_PERICIA, TEXTO_PERICIA } from '../engine/heroi.ts';
 
 type Pending = { req: Req; resolve: (a: Answer) => void; reject: (e: unknown) => void };
 
@@ -71,7 +77,45 @@ export class Match {
     canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
     window.addEventListener('wl-fundo', () => this.applyFundo());
     // site no computador: câmera livre (roda = zoom, botão direito = arrastar a mesa)
-    if (!(window as unknown as { Capacitor?: unknown }).Capacitor && matchMedia('(pointer: fine)').matches) this.bindFreeCam(canvas);
+    if (!(window as unknown as { Capacitor?: unknown }).Capacitor && matchMedia('(pointer: fine)').matches) {
+      this.bindFreeCam(canvas);
+      this.bindPeek(canvas);
+    }
+  }
+
+  /** No computador, o mouse parado sobre uma carta da mesa ou da mão mostra a carta grande ao lado. */
+  private bindPeek(canvas: HTMLCanvasElement): void {
+    let espera = 0;
+    let vendo = '';
+    const some = () => {
+      clearTimeout(espera);
+      vendo = '';
+      this.el.peek.classList.remove('on');
+    };
+    canvas.addEventListener('pointermove', (ev) => {
+      const ocupado = ev.buttons || this.table.dragging || ['zoom', 'sheet', 'umenu'].some((k) => this.el[k].classList.contains('on'));
+      if (ev.pointerType !== 'mouse' || ocupado || !this.e) return some();
+      const r = canvas.getBoundingClientRect();
+      const x = ev.clientX - r.left;
+      const pick = this.table.pick(x, ev.clientY - r.top);
+      const id =
+        pick.type === 'unit' ? this.e.unit(pick.uid!)?.id : pick.type === 'hand' ? this.table.hand.get(pick.uid!)?.id : pick.type === 'item' ? this.table.items.get(pick.uid!)?.id : undefined;
+      if (!id) return some();
+      const lado = x > r.width / 2 ? 'left' : 'right';
+      if (vendo === id + lado) return;
+      const aberta = this.el.peek.classList.contains('on');
+      clearTimeout(espera);
+      vendo = id + lado;
+      // a primeira espera um instante; passando de uma carta para outra, troca na hora
+      espera = window.setTimeout(
+        () => {
+          this.el.peek.innerHTML = `<img src="${cardImage(id)}" alt="">`;
+          this.el.peek.className = `peek on ${lado}`;
+        },
+        aberta ? 0 : 250,
+      );
+    });
+    for (const fim of ['pointerdown', 'pointerleave', 'wheel']) canvas.addEventListener(fim, some, { passive: true });
   }
 
   /** Câmera livre do site: roda do mouse, botão direito/meio, teclas e botões de enquadramento. */
@@ -163,6 +207,7 @@ export class Match {
       <button class="iconbtn logbtn" data-k="logbtn" aria-label="Histórico">☰</button>
       <div class="dzone" data-k="dzone"></div>
       <div class="sheet" data-k="sheet"></div>
+      <div class="peek" data-k="peek"></div>
       <div class="zoom" data-k="zoom"></div>
       <div class="emotes" data-k="emotes">${['Olá!', 'Boa!', 'Sua vez.', 'Ops.', 'Bom jogo.'].map((t) => `<button>${t}</button>`).join('')}</div>
       <div class="bubble me" data-k="bubMe"></div>
@@ -245,6 +290,7 @@ export class Match {
     this.table.me = me;
     this.table.resize();
     this.el.end.classList.remove('on');
+    this.el.peek.classList.remove('on'); // a prévia da partida anterior não fica na tela
     const pm = e.s.players[me];
     const po = e.s.players[this.top];
     const wm = this.warlordId(me);
@@ -257,10 +303,10 @@ export class Match {
     // PV do Warlord na mesma gota de sangue das cartas (em cima e embaixo)
     for (const k of ['lifeMe', 'lifeOpp']) this.el[k].querySelector('img')!.setAttribute('src', 'marca/gota.png');
     this.table.sync();
-    // site: começa com as linhas de frente em destaque (cartas no dobro do tamanho)
+    // site: começa com a mesa inteira, para nenhuma fileira ficar cortada (◆ ou a tecla 2 aproximam as linhas de frente)
     const c = this.table.camCtl;
     if (c.on) {
-      this.table.focus('centro');
+      this.table.focus('tudo');
       c.zoom = c.tz;
       c.x = c.tx;
       c.y = c.ty;
@@ -496,9 +542,12 @@ export class Match {
           sfx.dice();
           const mine = this.me === 0 ? a : b;
           const theirs = this.me === 0 ? b : a;
-          await Promise.all([t.rollDie(mine, 0.4, 0.62, diceColor().hex, 1000, diceColor().glass), t.rollDie(theirs, 0.52, 0.38, 0xffc0a8, 1000)]);
-          this.floatText(null, `Você: <b>${mine}</b>`, 'gold', { x: t.w * 0.4, y: t.h * 0.7 });
-          this.floatText(null, `${esc(this.oppLabel)}: <b>${theirs}</b>`, 'gold', { x: t.w * 0.52, y: t.h * 0.29 });
+          // com bônus (abordagem da campanha) o total passa de 20: o dado mostra o rolado, o texto mostra a soma
+          const [bm, bt] = [ev.bonus?.[this.me] ?? 0, ev.bonus?.[1 - this.me] ?? 0];
+          const soma = (v: number, bonus: number) => `<b>${v}</b>${bonus ? ` (${v - bonus} + ${bonus})` : ''}`;
+          await Promise.all([t.rollDie(mine - bm, 0.4, 0.62, diceColor().hex, 1000, diceColor().glass), t.rollDie(theirs - bt, 0.52, 0.38, 0xffc0a8, 1000)]);
+          this.floatText(null, `Você: ${soma(mine, bm)}`, 'gold', { x: t.w * 0.4, y: t.h * 0.7 });
+          this.floatText(null, `${esc(this.oppLabel)}: ${soma(theirs, bt)}`, 'gold', { x: t.w * 0.52, y: t.h * 0.29 });
           await t.wait(a === b ? 700 : 500);
           await t.clearDice();
         }
@@ -1360,6 +1409,7 @@ export class Match {
       </div>
       ${mods.length ? `<div class="zmods"><b>O que está mudando os números</b><ul>${mods.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>` : ''}
       ${u.warlord ? '<div class="zwar">Este é o Warlord: se ele morrer, a partida acaba.</div>' : ''}
+      ${u.heroi ? `<div class="zitems"><b>Herói${u.heroi.rotulo ? ` · ${esc(u.heroi.rotulo)}` : ''}</b><ul><li><b>${NOME_PERICIA[u.heroi.pericia]}</b> <em>${esc(TEXTO_PERICIA[u.heroi.pericia])}</em></li>${u.heroi.distancia !== undefined ? `<li><b>Golpe à distância ${e.fmt(u.heroi.distancia)}</b> <em>Ordem de Gastar.</em></li>` : ''}</ul></div>` : ''}
       ${items ? `<div class="zitems"><b>Itens equipados</b><ul>${items}</ul></div>` : ''}
       ${held.length ? `<div class="zitems"><b>Guardadas nesta carta</b><ul>${held.map((h) => `<li><b>${esc(def(h.id).name)}</b> <em>${esc(h.note ?? '')}</em></li>`).join('')}</ul></div>` : ''}`;
     this.zoomCard(u.id, extra, [...u.items.map((it) => ({ id: it.id, note: `item equipado em ${d.name}` })), ...held]);

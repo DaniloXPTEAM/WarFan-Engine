@@ -1,19 +1,24 @@
-// Telas fora da partida, no desenho do Arena (celular deitado):
-// barra de cima com 7 abas e moedas, página inicial, painel Jogar pela direita,
-// perfil, decks, coleção, boosters (demonstração), loja, maestria, conquistas,
-// mensagens e o livro com as regras.
+// Telas fora da partida, no formato de site: barra de navegação, uma página por assunto
+// (início, decks, cartas, pacotes, eventos, taverna, regras, lore e conta), painel Jogar
+// pela direita, mensagens e o livro com as regras. As páginas só de leitura estão em site.ts.
 
 import { openCardZoom } from '../view/zoom.ts';
 import type { Faction } from '../engine/cards.ts';
 import { CARDS, CLASS_NAMES, DECKS, FACTION_NAMES, TRAIT_PT, deckByKey, cardImage, cardImageSmall, cardAllowed, checkDeck, isFaction, sharesFaction, armyCandidates, isCustomDeck, registerDeck, removeDeck } from '../engine/cards.ts';
 import type { CardDef, DeckDef } from '../engine/cards.ts';
-import { portraitBig, portraitStyle, setSleeve } from '../view/assets.ts';
+import { portraitBig, portraitStyle, setSleeve, PROTETORES, versoProprio } from '../view/assets.ts';
 import { FACOES, PRECO_PACOTE, abrirPacote, imgFolio, pacoteHtml } from './boosters.ts';
 import { sfx, duckMusic } from '../audio.ts';
-import { PROVEDORES, testLLMConnection } from '../engine/llm/index.ts';
+import { PROVEDORES, configDoPerfil, testLLMConnection } from '../engine/llm/index.ts';
 import { bindVolume, volumeHtml } from './volume.ts';
 import { SO_NO_SITE, smallScreen } from '../net/online.ts';
 import type { OnlineMode } from '../net/online.ts';
+import { icone } from './icones.ts';
+import { AVISO_SEM_CHAVE, NIVEIS_DE_BOT, RODAPE, VIDEOS, arte, barra, bloco, esc, ligarCartas, ligarRegras, pagina, paginaCartas, paginaEventos, paginaJogar, paginaRegras, paginaTaverna, paginaTutorial, secao, subAbas } from './site.ts';
+import type { FiltroCartas } from './site.ts';
+import { filtroDaLore, ligarLore, paginaLore } from './lore.ts';
+import { escreverLista, lerLista } from './lista.ts';
+import { temCampanha } from '../campanha/config.ts';
 
 /** Nomes dos traços em português (o que não estiver aqui aparece como está na carta). */
 
@@ -102,7 +107,8 @@ export type StartMode =
   | { kind: 'ranked'; deck: string }
   | { kind: 'llm'; deck: string; oppDeck: string; provider: string; model: string }
   | { kind: 'host'; deck: string; mode?: OnlineMode }
-  | { kind: 'join'; deck: string; code: string };
+  | { kind: 'join'; deck: string; code: string }
+  | { kind: 'campanha' };
 
 export interface Profile {
   name: string;
@@ -137,7 +143,6 @@ export interface Profile {
 
 const SLEEVE_PRICE = 400;
 const KEY = 'wl-profile';
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 export function loadProfile(): Profile {
   const base: Profile = { name: 'Jogador', deck: 'anoes', wins: 0, losses: 0, games: 0, xp: 0, gold: 1250, gems: 400, recent: ['anoes', 'nothrog'], packs: 3, opened: 0, claimed: [], llmProvider: 'nvidia', llmKeys: {}, llmModels: {} };
@@ -195,15 +200,20 @@ loadMyDecks();
 export const level = (xp: number) => 1 + Math.floor(xp / 400);
 const xpIn = (xp: number) => xp % 400;
 
-const TABS: [string, string, string][] = [
-  ['home', 'Início', 'aba-inicio'],
-  ['profile', 'Perfil', 'aba-perfil'],
-  ['decks', 'Decks', 'aba-decks'],
-  ['packs', 'Boosters', 'aba-boosters'],
-  ['store', 'Loja', 'aba-loja'],
-  ['mastery', 'Maestria', 'aba-maestria'],
-  ['achievements', 'Conquistas', 'aba-conquistas'],
-];
+/** Endereço de cada tela (…/#/cartas, …/#/lore): o Voltar do navegador funciona e dá para guardar o link. */
+const ROTAS: Record<string, string> = {
+  home: '', decks: 'decks', collection: 'cartas', packs: 'pacotes', store: 'loja', events: 'eventos',
+  inn: 'taverna', rules: 'regras', lore: 'lore', profile: 'conta', mastery: 'maestria', achievements: 'conquistas',
+  play: 'jogar', tutorial: 'tutorial',
+};
+export function telaDoEndereco(): string {
+  const r = location.hash.replace(/^#\/?/, '').split('/')[0];
+  return Object.keys(ROTAS).find((k) => ROTAS[k] === r) ?? 'home';
+}
+const SUB_PACOTES: [string, string][] = [['packs', 'Abrir pacotes'], ['store', 'Loja']];
+const SUB_CONTA: [string, string][] = [['profile', 'Perfil'], ['mastery', 'Maestria'], ['achievements', 'Conquistas']];
+/** Texto do botão grande. */
+const rotuloJogar = (detalhe: string) => `<span class="pbt">${icone('jogar')} Jogar</span><small>${esc(detalhe)}</small>`;
 
 interface Quest {
   key: string;
@@ -211,20 +221,19 @@ interface Quest {
   goal: number;
   value: (p: Profile) => number;
   reward: number;
-  img: string;
 }
 const QUESTS: Quest[] = [
-  { key: 'q1', text: 'Jogue 3 partidas', goal: 3, value: (p) => p.games, reward: 500, img: 'missao-500a' },
-  { key: 'q2', text: 'Vença 2 partidas', goal: 2, value: (p) => p.wins, reward: 750, img: 'missao-750' },
-  { key: 'q3', text: 'Abra 1 booster', goal: 1, value: (p) => p.opened, reward: 100, img: 'missao-100' },
+  { key: 'q1', text: 'Jogue 3 partidas', goal: 3, value: (p) => p.games, reward: 500 },
+  { key: 'q2', text: 'Vença 2 partidas', goal: 2, value: (p) => p.wins, reward: 750 },
+  { key: 'q3', text: 'Abra 1 booster', goal: 1, value: (p) => p.opened, reward: 100 },
 ];
 
-const ACHIEVEMENTS: { key: string; name: string; text: string; goal: number; value: (p: Profile) => number }[] = [
-  { key: 'a1', name: 'Primeiro sangue', text: 'Vença sua primeira partida.', goal: 1, value: (p) => p.wins },
-  { key: 'a2', name: 'Veterano', text: 'Jogue 10 partidas.', goal: 10, value: (p) => p.games },
-  { key: 'a3', name: 'Senhor da guerra', text: 'Vença 10 partidas.', goal: 10, value: (p) => p.wins },
-  { key: 'a4', name: 'Colecionador', text: 'Abra 5 boosters.', goal: 5, value: (p) => p.opened },
-  { key: 'a5', name: 'Mestre das forjas', text: 'Chegue ao nível 5 de maestria.', goal: 5, value: (p) => level(p.xp) },
+const ACHIEVEMENTS: { key: string; cat: 'partidas' | 'colecao'; name: string; text: string; goal: number; value: (p: Profile) => number }[] = [
+  { key: 'a1', cat: 'partidas', name: 'Primeiro sangue', text: 'Vença sua primeira partida.', goal: 1, value: (p) => p.wins },
+  { key: 'a2', cat: 'partidas', name: 'Veterano', text: 'Jogue 10 partidas.', goal: 10, value: (p) => p.games },
+  { key: 'a3', cat: 'partidas', name: 'Senhor da guerra', text: 'Vença 10 partidas.', goal: 10, value: (p) => p.wins },
+  { key: 'a4', cat: 'colecao', name: 'Colecionador', text: 'Abra 5 boosters.', goal: 5, value: (p) => p.opened },
+  { key: 'a5', cat: 'partidas', name: 'Mestre das forjas', text: 'Chegue ao nível 5 de maestria.', goal: 5, value: (p) => level(p.xp) },
 ];
 
 export class Menus {
@@ -234,16 +243,31 @@ export class Menus {
   onStart: ((m: StartMode) => void) | null = null;
   private slide = 0;
   private slideTimer = 0;
+  private filtro: FiltroCartas = {};
+  private achCat: 'todas' | 'partidas' | 'colecao' = 'todas';
+  /** Formato escolhido na página Jogar. */
+  private formato: OnlineMode = 'x2';
 
   constructor(root: HTMLElement) {
     this.root = root;
     this.p = loadProfile();
     setSleeve(this.p.sleeve ?? null);
     document.addEventListener('wl-rules', () => this.openBook());
+    window.addEventListener('popstate', (ev) => {
+      if (!this.root.classList.contains('on')) return;
+      this.show(telaDoEndereco(), false);
+      // na Lore, cada página volta na rolagem em que foi deixada
+      if (this.tab === 'lore') this.root.querySelector('.screen')!.scrollTop = (ev.state as { y?: number } | null)?.y ?? 0;
+    });
   }
 
   /** Fecha a janela de cima (modal, depois gaveta). Devolve se fechou alguma. */
   closeTop(): boolean {
+    const video = this.root.querySelector<HTMLElement>('.howto .howclose');
+    if (video) {
+      video.click();
+      return true;
+    }
     const zoomed = this.root.querySelector<HTMLElement>('.cardzoom');
     if (zoomed) {
       zoomed.remove();
@@ -255,6 +279,16 @@ export class Menus {
       const btn = el.querySelector<HTMLElement>(k === 'modal' ? '.mclose' : '.dx');
       if (btn) btn.click();
       else el.classList.remove('on');
+      return true;
+    }
+    if (this.tab === 'lore' && this.root.classList.contains('on') && /^#\/?lore\/./.test(location.hash)) {
+      // o Voltar do celular sai da página de um personagem para a anterior, não para o Início
+      if ((history.state as { lore?: boolean } | null)?.lore) history.back();
+      else this.irLore('');
+      return true;
+    }
+    if (this.tab !== 'home' && this.root.classList.contains('on')) {
+      this.show('home');
       return true;
     }
     return false;
@@ -285,17 +319,35 @@ export class Menus {
     saveProfile(this.p);
   }
 
-  show(tab = this.tab): void {
+  /** Deck do computador guardado no perfil, ou aleatório. */
+  private deckDoBot(): string {
+    return this.p.oppDeck && DECKS.some((x) => x.key === this.p.oppDeck) ? this.p.oppDeck : 'random';
+  }
+
+  /** Sair de uma tela com vídeo tocando devolve o volume da música. */
+  private calarVideos(): void {
+    if ([...this.root.querySelectorAll('video')].some((v) => !v.paused)) duckMusic(1);
+  }
+
+  show(tab = this.tab, guardar = true): void {
+    this.calarVideos();
+    // redesenhar a mesma tela (resgatar, comprar, trocar deck) não volta a rolagem para o alto
+    const rolagem = tab === this.tab ? (this.root.querySelector('.screen')?.scrollTop ?? 0) : 0;
     this.tab = tab;
+    const rota = ROTAS[tab] ?? '';
+    // o que vem depois da rota (…/#/regras/8.3) é da página: não apaga
+    if (guardar && location.hash.replace(/^#\/?/, '').split('/')[0] !== rota) history.pushState(null, '', `#/${rota}`);
     this.root.classList.add('on');
     clearInterval(this.slideTimer);
-    this.root.innerHTML = this.topbar() + `<div class="screen ${tab}">${this.screen(tab)}</div><div class="drawer" data-k="drawer"></div><div class="modal" data-k="modal"></div>`;
+    this.root.innerHTML = `${this.topbar()}<div class="screen s-${tab}">${this.screen(tab)}</div><div class="drawer" data-k="drawer"></div><div class="modal" data-k="modal"></div><button class="playbtn btn-orange playfloat" data-go="play">${rotuloJogar(deckByKey(this.p.deck).name)}</button>`;
     this.bindTop();
     this.bindScreen(tab);
     this.watchBack();
+    this.root.querySelector('.screen')!.scrollTop = rolagem;
   }
 
   hide(): void {
+    this.calarVideos();
     clearInterval(this.slideTimer);
     this.root.classList.remove('on');
     this.root.innerHTML = '';
@@ -309,25 +361,18 @@ export class Menus {
 
   private topbar(): string {
     const p = this.p;
-    const unread = QUESTS.filter((q) => q.value(p) >= q.goal && !p.claimed.includes(q.key)).length + (p.claimed.includes('boas-vindas') ? 0 : 1);
-    return `<header class="topbar">
-      <nav class="tabs">${TABS.map(([k, n, ic]) => `<button data-tab="${k}" class="${k === this.tab ? 'on' : ''}" aria-label="${n}"><img src="${ic === 'aba-inicio' ? 'marca/wd.svg' : `demo-arena/${ic}.png`}" alt=""><span>${n}</span></button>`).join('')}</nav>
-      <div class="wallet">
-        <img class="lotus" src="marca/wd.svg" alt="Warlord Fan">
-        <span class="cur"><img src="marca/moeda.svg" alt="Moedas">${p.gold.toLocaleString('pt-BR')}</span>
-        <span class="cur"><img src="marca/gema.svg" alt="Cristais">${p.gems.toLocaleString('pt-BR')}</span>
-        <button class="ticon mail" data-top="mail" aria-label="Mensagens"><img src="demo-arena/caixa.png" alt="">${unread ? `<i>${unread}</i>` : ''}</button>
-        <button class="ticon" data-top="book" aria-label="Como jogar"><img src="demo-arena/livro.png" alt=""></button>
-        <button class="ticon" data-top="gear" aria-label="Opções"><img src="demo-arena/engrenagem.png" alt=""></button>
-      </div>
-    </header>`;
+    const avisos = QUESTS.filter((q) => q.value(p) >= q.goal && !p.claimed.includes(q.key)).length + (p.claimed.includes('boas-vindas') ? 0 : 1);
+    return barra({ aba: this.tab, ouro: p.gold, gemas: p.gems, avisos, avatar: portraitStyle(deckByKey(p.deck).warlord) });
   }
 
   private bindTop(): void {
     this.root.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) =>
       b.addEventListener('click', () => {
         sfx.click();
-        this.show(b.dataset.tab);
+        if (b.dataset.tab === 'collection') this.filtro = {};
+        // a aba Lore, tocada de dentro de uma página dela, volta para o começo
+        if (b.dataset.tab === 'lore' && this.tab === 'lore') this.irLore('');
+        else this.show(b.dataset.tab);
       }),
     );
     this.root.querySelectorAll<HTMLButtonElement>('[data-top]').forEach((b) =>
@@ -360,7 +405,26 @@ export class Menus {
       case 'achievements':
         return this.achievements();
       case 'collection':
-        return this.collection();
+        return paginaCartas(this.p.foils ?? [], this.filtro);
+      case 'events':
+        return paginaEventos(deckByKey(this.p.deck).name);
+      case 'inn':
+        return paginaTaverna();
+      case 'rules':
+        return paginaRegras();
+      case 'lore':
+        return paginaLore(location.hash.replace(/^#\/?/, '').split('/').slice(1));
+      case 'play':
+        return paginaJogar({
+          deck: this.p.deck,
+          opp: this.deckDoBot(),
+          nivel: this.p.aiLevel ?? 'normal',
+          formato: this.formato,
+          soSite: this.formato !== 'x2' && smallScreen() ? SO_NO_SITE : null,
+          semChave: !configDoPerfil(this.p),
+        });
+      case 'tutorial':
+        return paginaTutorial();
       default:
         return '';
     }
@@ -369,155 +433,185 @@ export class Menus {
   private home(): string {
     const p = this.p;
     const slides = [
-      { art: '036', title: 'Como jogar', text: 'Vídeos rápidos, por tema, que ensinam a ler a carta e a jogar a primeira partida.', go: 'howto' },
-      { art: 'TA01', title: 'Regras do Warlord', text: 'Fileiras, golpes de d20, itens e ações: o livro de regras em português.', go: 'book' },
+      { art: 'artia-mundo', title: 'Bem-vindo a Ártia', text: 'Um mundo velho, erguido sobre os restos de outros, onde magia e máquina antiga se confundem.', go: 'tab:lore' },
+      { art: 'artia-faccoes', title: 'Sete facções', text: 'Ferrugem, Forjas, Aurivale, Sucata, Lumeira, Crepúsculo e a Voz Enterrada.', go: 'tab:lore' },
+      { art: 'artia-pacotes', title: 'Pacotes de Ártia', text: 'Cada facção ganhou o seu pacote ilustrado.', go: 'tab:packs' },
+      { art: 'artia-jogar', title: 'Como jogar', text: 'Vídeos rápidos, por tema, que ensinam a ler a carta e a jogar a primeira partida.', go: 'howto' },
+      { art: 'artia-regras', title: 'Regras do jogo', text: 'Fileiras, golpes de d20, itens e ações: o livro de regras em português.', go: 'book' },
       { art: 'X307', title: 'Serolia Calix', text: 'Warlord élfica, maga e clériga: no amanhecer os Elfos ferem à distância, e um Elfo sacrificado traz uma magia do deck para a mão.', go: 'card:X307' },
       { art: 'X309', title: 'Bhaine de Miscaris', text: 'A Warlord mercenária e paladina: ataca duas vezes por turno contra quem está a uma fileira.', go: 'card:X309' },
       { art: 'X312', title: 'Alto Sacerdote Nassiral', text: '“Cymphontis trará as outras legiões ao calcanhar.” Começa o jogo com um guerreiro Nothrog de nível 3 e cura ou fere com Medicina.', go: 'card:X312' },
       { art: 'X313', title: 'Master Assassin Cear', text: '“Meus pais serão vingados.” Golpe em personagem pronto: o alvo faz teste de medo ou fica gasto. Mais uma carta na mão.', go: 'card:X313' },
       { art: 'X315', title: 'Yavlo, o Feiticeiro em Chamas', text: '“Insanidade.” – Brymin. Magias de Fogo mais fortes e, depois de conjurar, ele se prepara de novo.', go: 'card:X315' },
-      { art: 'X316', title: 'Niobe, Ninfa do Lago Encantado', text: '“Os deuses se agitam e nadam contra as amarras.” Defesa e Riposte para os Reinos Livres, que ela chama para o seu lado.', go: 'card:X316' },
+      { art: 'X316', title: 'Niobe, Ninfa do Lago Encantado', text: '“Os deuses se agitam e nadam contra as amarras.” Defesa e Riposte para Lumeira, que ela chama para o seu lado.', go: 'card:X316' },
       { art: '061', title: 'Lord Barrow de Logos', text: 'Uma nova versão do Lord Barrow chegou hoje: gaste um personagem para um golpe à distância; com mago, +5; com clérigo, quem morre é banido.', go: 'card:X296' },
       { art: 'X295', title: 'Annetta, a Líder da Festa', text: 'Os licantropos ganham Support: quem está ao lado deles ganha +2 de ATK, CA e perícia. Formas de Licantropo, Leonora, Leon e a matilha dos Yscar.', go: 'deck:annetta' },
       { art: 'X287', title: 'Nothrogs Feridos', text: "Fo'ttr'ak'ka: os Nothrogs feridos golpeiam uma fileira a mais e ganham +1 PV na hora de morrer.", go: 'deck:fottrakka' },
       { art: 'X288', title: 'Ginerva da Lua', text: 'Dois d20 guardados a cada turno: a vidente troca a rolagem de um golpe, seu ou do inimigo, pelo valor do dado.', go: 'deck:ginerva' },
-      { art: 'novidade4p', title: 'Vem aí: 4 jogadores', text: 'Partidas de 4: em duplas (2 contra 2) ou todos contra todos. Novidades chegando em breve.', go: 'play:friend' },
+      { art: 'novidade4p', title: '4 jogadores', text: 'Salas para quatro: em duplas (2x2) ou cada um por si. Precisa de tela grande, no computador.', go: 'play:friend' },
     ];
     const lv = level(p.xp);
-    return `
-      <div class="homebg" style="background-image:url(mesa/fundo.webp)"></div>
-      <section class="carousel">
-        ${slides.map((s, i) => `<div class="slide ${i === this.slide ? 'on' : ''}" data-go="${s.go}"><div class="sart" style="background-image:url(carrossel/${s.art}.webp)"></div><div class="stext"><h2>${s.title}</h2><p>${s.text}</p><span class="scta">${s.go === 'book' ? 'Abrir o livro' : s.go === 'howto' ? 'Assistir aos vídeos' : s.go.startsWith('card:') ? 'Ver a carta' : s.go.startsWith('play') ? 'Jogar com amigos' : 'Ver o deck'} ›</span></div></div>`).join('')}
-        <button class="arrow l" data-sl="-1" aria-label="Anterior">‹</button><button class="arrow r" data-sl="1" aria-label="Próximo">›</button>
-        <div class="dots">${slides.map((_, i) => `<i class="${i === this.slide ? 'on' : ''}"></i>`).join('')}</div>
+    const botaoSlide = (go: string) => (go === 'tab:lore' ? 'Conhecer o mundo' : go === 'tab:packs' ? 'Ver os pacotes' : go === 'book' ? 'Abrir o livro' : go === 'howto' ? 'Assistir aos vídeos' : go.startsWith('card:') ? 'Ver a carta' : go.startsWith('play') ? 'Jogar com amigos' : 'Ver o deck');
+    const atalhos = `<div class="tiles atalhos">
+      ${temCampanha() ? bloco({ ic: 'mapa', titulo: 'Campanha', texto: 'A Vila Ameaçada · Capítulo 1', attr: 'data-go="campanha"' }) : ''}
+      ${bloco({ ic: 'treino', titulo: 'Tutorial', texto: 'Treino passo a passo e dois vídeos', attr: 'data-tab="tutorial"' })}
+      ${bloco({ ic: 'jogar', titulo: 'Contra o computador', texto: 'Quatro dificuldades, com qualquer deck', attr: 'data-go="play:ai"' })}
+      ${bloco({ ic: 'amigos', titulo: 'Com um amigo', texto: 'Sala com código de 5 caracteres', attr: 'data-go="play:friend"' })}
+      ${bloco({ ic: 'decks', titulo: 'Montar decks', texto: `${DECKS.filter((d) => !isCustomDeck(d.key)).length} decks prontos, e os que você criar`, attr: 'data-tab="decks"' })}
+      ${bloco({ ic: 'cartas', titulo: 'Cartas', texto: `As ${Object.values(CARDS).filter((c) => !c.token).length} cartas do jogo, com filtros`, attr: 'data-go="collection"' })}
+      ${bloco({ ic: 'eventos', titulo: 'Eventos e ligas', texto: 'Ranked, treino guiado e ranking', attr: 'data-tab="events"' })}
+      ${bloco({ ic: 'pacotes', titulo: 'Pacotes', texto: 'Abra boosters das facções', attr: 'data-tab="packs"' })}
+      ${bloco({ ic: 'regras', titulo: 'Regras', texto: 'Busque por palavra-chave ou carta', attr: 'data-tab="rules"' })}
+      ${bloco({ ic: 'lore', titulo: 'Lore', texto: 'Facções, Warlords e o mundo de Ártia', attr: 'data-tab="lore"' })}
+    </div>`;
+    const missoes = `<div class="quests">
+      <div class="mastery-badge" title="Maestria">${icone('maestria')}<b>${lv}</b><div class="xpbar"><i style="width:${(xpIn(p.xp) / 400) * 100}%"></i></div><small>${xpIn(p.xp)}/400 XP</small></div>
+      ${QUESTS.map((q) => {
+        const v = Math.min(q.goal, q.value(p));
+        const done = v >= q.goal;
+        const claimed = p.claimed.includes(q.key);
+        return `<button class="quest ${done ? 'done' : ''} ${claimed ? 'claimed' : ''}" data-quest="${q.key}"><div class="qring" style="--k:${v / q.goal}"><img src="marca/moeda.svg" alt=""><b class="qval">${q.reward}</b></div><small>${q.text}</small><em>${claimed ? 'Resgatado' : `${v}/${q.goal}`}</em></button>`;
+      }).join('')}
+      <div class="quest xp"><div class="qring" style="--k:${xpIn(p.xp) / 400}">${icone('estrela')}</div><small>Vitórias dão 100 XP</small><em>Nível ${lv}</em></div>
+    </div>`;
+    const novidades = `<div class="carousel">
+      ${slides.map((s, i) => `<div class="slide ${i === this.slide ? 'on' : ''}" data-go="${s.go}"><div class="sart" style="background-image:url(carrossel/${s.art}.webp)"></div><div class="stext"><h2>${s.title}</h2><p>${s.text}</p><span class="scta">${botaoSlide(s.go)} ›</span></div></div>`).join('')}
+      <button class="arrow l" data-sl="-1" aria-label="Anterior">‹</button><button class="arrow r" data-sl="1" aria-label="Próximo">›</button>
+      <div class="dots">${slides.map((_, i) => `<i class="${i === this.slide ? 'on' : ''}"></i>`).join('')}</div>
+    </div>`;
+    return `<div class="pg">
+      <section class="hero" style="${arte('hero-inicio')}">
+        <div class="hero-txt">
+          <img class="hero-logo" src="marca/logo.webp" alt="">
+          <h1>Ártia</h1>
+          <p>Magia e máquinas que ninguém entende, num mundo erguido sobre os restos de outros. Monte o seu exército e lute numa mesa em 3D.</p>
+          <div class="hero-cta">
+            <button class="btn-blue" data-go="play:friend">Jogar com amigo</button>
+            ${temCampanha() ? '<button class="btn-orange" data-go="campanha">Campanha</button>' : ''}
+            <button class="btn-gray" data-go="collection">Ver as cartas</button>
+            <button class="btn-gray" data-go="howto">▶ Como jogar</button>
+          </div>
+        </div>
       </section>
-      <section class="bands">
-        <button class="band" data-go="play:ai"><div class="bart" style="${portraitStyle('149')}"></div><b>Contra o computador</b><small>Treine com qualquer deck</small></button>
-        <button class="band" data-go="play:friend"><div class="bart" style="${portraitStyle('141')}"></div><b>Jogar com amigo</b><small>Sala com código de 5 letras</small></button>
-        <button class="band" data-go="play:events"><div class="bart" style="${portraitStyle('186')}"></div><b>Eventos</b><small>Ranked, treino guiado e mais</small></button>
-        <button class="band" data-go="collection"><div class="bart" style="${portraitStyle('045')}"></div><b>Coleção</b><small>As ${Object.values(CARDS).filter((c) => !c.token).length} cartas do jogo</small></button>
-      </section>
-      <section class="quests">
-        <div class="mastery-badge" title="Maestria"><img src="demo-arena/maestria-selo.png" alt=""><b>${lv}</b><div class="xpbar"><i style="width:${(xpIn(p.xp) / 400) * 100}%"></i></div><small>${xpIn(p.xp)}/400 XP</small></div>
-        ${QUESTS.map((q) => {
-          const v = Math.min(q.goal, q.value(p));
-          const done = v >= q.goal;
-          const claimed = p.claimed.includes(q.key);
-          return `<button class="quest ${done ? 'done' : ''} ${claimed ? 'claimed' : ''}" data-quest="${q.key}"><div class="qring" style="--k:${v / q.goal}"><img src="marca/moeda.svg" alt=""><b class="qval">${q.reward}</b></div><small>${q.text}</small><em>${claimed ? 'Resgatado' : `${v}/${q.goal}`}</em></button>`;
-        }).join('')}
-        <div class="quest xp"><div class="qring" style="--k:${xpIn(p.xp) / 400}"><img src="demo-arena/missao-xp.png" alt=""></div><small>Vitórias dão 100 XP</small><em>Nível ${lv}</em></div>
-      </section>
-      <button class="friends"><img src="demo-arena/amigos.png" alt=""><span>0/0</span></button>
-      <button class="howbtn" data-go="howto"><span aria-hidden="true">▶</span><b>Conheça como jogar</b><small>Vídeos rápidos por tema</small></button>
-      <button class="playbtn btn-orange" data-go="play"><span class="pbx" aria-hidden="true">⚔</span>Jogar<small>${esc(deckByKey(p.deck).name)}</small></button>`;
+      <div class="pg-body">${secao('Comece por aqui', atalhos)}${secao('Missões e maestria', missoes)}${secao('Novidades', novidades)}</div>
+      ${RODAPE}
+    </div>`;
+  }
+
+  private paginaConta(aba: string, frase: string, corpo: string): string {
+    return pagina({ arte: `${arte('hero-inicio')};background-position:50% 30%`, titulo: esc(this.p.name), frase, sub: subAbas(SUB_CONTA, aba) }, corpo);
   }
 
   private profile(): string {
     const p = this.p;
     const d = deckByKey(p.deck);
     const rate = p.games ? Math.round((p.wins / p.games) * 100) : 0;
-    return `<div class="prof-left">
-        <h1>${esc(p.name)}</h1>
-        <button class="btn-gray small" data-act="rename">Trocar nome</button>
-        <button class="btn-red small" data-act="logout">Sair / trocar de perfil</button>
-        <div class="ranks">
-          <div class="rank"><img src="demo-arena/maestria-selo.png" alt=""><b>Nível ${level(p.xp)}</b><small>Maestria</small></div>
-          <div class="rank"><b>${p.wins}</b><small>Vitórias</small></div>
-          <div class="rank"><b>${p.losses}</b><small>Derrotas</small></div>
-          <div class="rank"><b>${rate}%</b><small>Aproveitamento</small></div>
+    const total = Object.values(CARDS).filter((c) => !c.token).length;
+    return this.paginaConta(
+      'profile',
+      `Nível ${level(p.xp)} · deck em uso: ${esc(d.name)}`,
+      `<div class="prof">
+        <div class="prof-left">
+          <div class="prof-actions"><button class="btn-gray small" data-act="rename">Trocar nome</button><button class="btn-red small" data-act="logout">Sair / trocar de perfil</button></div>
+          <div class="ranks">
+            <div class="rank">${icone('maestria')}<b>Nível ${level(p.xp)}</b><small>Maestria</small></div>
+            <div class="rank"><b>${p.wins}</b><small>Vitórias</small></div>
+            <div class="rank"><b>${p.losses}</b><small>Derrotas</small></div>
+            <div class="rank"><b>${rate}%</b><small>Aproveitamento</small></div>
+          </div>
+          <div class="coll-line"><b>Coleção</b><span>${total} de ${total} cartas</span><div class="xpbar"><i style="width:100%"></i></div></div>
+          <h3>Avatar e deck em uso</h3>
+          <div class="avatars">${DECKS.map((x) => `<button class="avatar ${x.key === p.deck ? 'on' : ''}" data-deck="${x.key}" style="${portraitStyle(x.warlord)}" title="${esc(x.name)} · ${esc(CARDS[x.warlord].name)}"><span>${esc(DECKS.some((y) => y !== x && y.name === x.name) ? CARDS[x.warlord].name : x.name)}</span></button>`).join('')}</div>
         </div>
-        <div class="coll-line"><b>Coleção</b><span>${Object.keys(CARDS).length} de ${Object.keys(CARDS).length} cartas</span><div class="xpbar"><i style="width:100%"></i></div></div>
-        <h3>Avatar</h3>
-        <div class="avatars">${DECKS.map((x) => `<button class="avatar ${x.key === p.deck ? 'on' : ''}" data-deck="${x.key}" style="${portraitStyle(x.warlord)}"><span>${esc(CARDS[x.warlord].name)}</span></button>`).join('')}</div>
-      </div>
-      <div class="prof-art" style="${portraitBig(d.warlord)}">
-        <div class="lore"><h2>${esc(CARDS[d.warlord].name)}</h2><p>${esc(CARDS[d.warlord].typeline)}</p><p>${esc(CARDS[d.warlord].text)}</p></div>
-      </div>`;
+        <aside class="prof-card"><button data-zoom="${d.warlord}" data-zid="${d.warlord}" aria-label="${esc(CARDS[d.warlord].name)}"><img src="${cardImage(d.warlord)}" alt=""></button></aside>
+      </div>`,
+    );
   }
 
   private decks(): string {
-    return `<div class="decks-head"><h2>Meus decks</h2><span>${DECKS.length} decks · ${DECKS.filter((d) => !isCustomDeck(d.key)).length} prontos${DECKS.some((d) => isCustomDeck(d.key)) ? ` · ${DECKS.filter((d) => isCustomDeck(d.key)).length} montado(s) por você` : ''}</span></div>
-      <div class="deckgrid">
-        ${DECKS.map((d) => `<button class="deckbox ${d.key === this.p.deck ? 'on' : ''}" data-deckview="${d.key}"><div class="dart" style="${portraitStyle(d.warlord)}"></div><b>${esc(d.name)}</b><small>${esc(d.subtitle)}</small></button>`).join('')}
-        <button class="deckbox add" data-build="new"><b>+</b><small>Novo deck</small></button>
-      </div>
-      <button class="btn-gray corner-l" data-go="collection">Coleção</button>
-      <button class="btn-blue corner-r" data-deckview="${this.p.deck}">Ver deck</button>`;
-  }
-
-  private collection(): string {
-    return `<div class="coll-head"><h2>Coleção</h2>
-        <div class="filters">${[
-          ['all', 'Todas'],
-          ['character', 'Personagens'],
-          ['item', 'Itens'],
-          ['action', 'Ações'],
-          ['dungeon', 'Dungeon'],
-          ['warlord', 'Warlords'],
-        ]
-          .map(([k, n], i) => `<button data-filter="${k}" class="${i === 0 ? 'on' : ''}">${n}</button>`)
-          .join('')}</div></div>
-      <div class="cardgrid">${Object.values(CARDS)
-        .filter((c) => !c.token)
-        .sort((a, b) => a.type.localeCompare(b.type) || a.level - b.level || a.name.localeCompare(b.name))
-        .map((c) => `<button class="gcard" data-type="${c.type}" data-wl="${c.warlord ? 1 : 0}" data-zoom="${c.id}" data-zid="${c.id}">${imgFolio(c.id, (this.p.foils ?? []).includes(c.id)).replace('<img ', '<img loading="lazy" ')}</button>`)
-        .join('')}</div>`;
+    const meus = DECKS.filter((d) => isCustomDeck(d.key));
+    const prontos = DECKS.filter((d) => !isCustomDeck(d.key));
+    const caixa = (d: DeckDef) => `<button class="deckbox ${d.key === this.p.deck ? 'on' : ''}" data-deckview="${d.key}"><div class="dart" style="${portraitStyle(d.warlord)}"></div><b>${esc(d.name)}</b><small>${esc(d.subtitle)}</small></button>`;
+    return pagina(
+      { arte: arte('topo-decks'), titulo: 'Decks', frase: 'Toque num deck para ver as cartas, usar ou editar.' },
+      `<div class="pg-tools"><button class="btn-gray" data-go="collection">Ver as cartas</button><button class="btn-gray" data-importar>Importar lista</button><button class="btn-blue" data-deckview="${this.p.deck}">Ver deck em uso</button></div>` +
+        secao('Meus decks', `<div class="deckgrid"><button class="deckbox add" data-build="new"><b>+</b><small>Novo deck</small></button>${meus.map(caixa).join('')}</div>`) +
+        secao(`Decks prontos (${prontos.length})`, `<div class="deckgrid">${prontos.map(caixa).join('')}</div>`),
+    );
   }
 
   private packs(): string {
     const inv = this.p.packInv ?? {};
-    return `<div class="pkhead">Você tem <b>${this.p.packs}</b> pacote(s) grátis, que valem para qualquer facção. Pacote comprado: ${PRECO_PACOTE.toLocaleString('pt-BR')} de ouro.</div>
+    return pagina(
+      { arte: arte('topo-pacotes'), titulo: 'Pacotes', frase: '8 cartas por pacote: 5 personagens da facção, 2 ações e 1 item. O ouro é só do jogo: nada é pago de verdade.', sub: subAbas(SUB_PACOTES, 'packs') },
+      `<div class="pkhead">Você tem <b>${this.p.packs}</b> pacote(s) grátis, que valem para qualquer facção. Pacote comprado: ${PRECO_PACOTE.toLocaleString('pt-BR')} de ouro.</div>
       <div class="pkshelf">${FACOES.map((f) => {
         const n = inv[f.k] ?? 0;
         const pode = n > 0 || this.p.packs > 0;
         return `<div class="pkitem"><div data-pack="${f.k}">${pacoteHtml(f)}</div><span class="own">${n} comprado(s)</span><button class="btn-orange small" data-pack="${f.k}" ${pode ? '' : 'disabled'}>Abrir</button><button class="btn-blue small" data-buy="pack:${f.k}"><img src="marca/moeda.svg" alt="" style="height:1.1em">${PRECO_PACOTE.toLocaleString('pt-BR')}</button></div>`;
-      }).join('')}</div>`;
+      }).join('')}</div>`,
+    );
   }
 
   private store(): string {
     const p = this.p;
     const owned = new Set(p.sleeves ?? []);
     const warlords = [...new Set(DECKS.map((d) => d.warlord))];
-    return `<div class="storebox">
+    return pagina(
+      { arte: arte('topo-pacotes'), titulo: 'Loja', frase: 'Pacotes por ouro; capas de carta grátis e capas de Warlord por cristais.', sub: subAbas(SUB_PACOTES, 'store') },
+      `<div class="storebox">
       <h3>Pacotes de facção <small>(ouro)</small></h3>
       <div class="shelf2">${FACOES.map((f) => `<div class="offer2"><div class="mini">${pacoteHtml(f)}</div><b>${f.nome}</b><button class="btn-blue small" data-buy="pack:${f.k}"><img src="marca/moeda.svg" alt="">${PRECO_PACOTE.toLocaleString('pt-BR')}</button></div>`).join('')}</div>
-      <h3>Capas de carta <small>(cristais)</small></h3>
-      <p class="hint">A capa é o verso das suas cartas na mesa: o rosto do Warlord escolhido.</p>
+      <h3>Capas de carta <small>(grátis)</small></h3>
+      <p class="hint">A capa é o verso das suas cartas na mesa.</p>
+      <div class="shelf2">${[{ id: 'none', nome: 'Padrão' }, ...PROTETORES]
+        .map((v) => {
+          const btn = (p.sleeve ?? 'none') === v.id ? '<button class="btn-gray small" disabled>Em uso</button>' : `<button class="btn-orange small" data-sleeve="${v.id}">Usar</button>`;
+          return `<div class="offer2"><div class="oart verso-arte" style="background-image:url(${versoProprio(v.id === 'none' ? null : v.id)})"></div><b>${v.nome}</b>${btn}</div>`;
+        })
+        .join('')}</div>
+      <h3>Capas de Warlord <small>(cristais)</small></h3>
+      <p class="hint">O verso das suas cartas com o rosto do Warlord escolhido.</p>
       <div class="shelf2">${warlords
         .map((w) => {
           const btn = owned.has(w) ? (p.sleeve === w ? '<button class="btn-gray small" disabled>Em uso</button>' : `<button class="btn-orange small" data-sleeve="${w}">Usar</button>`) : `<button class="btn-blue small" data-buy="sleeve:${w}"><img src="marca/gema.svg" alt="">${SLEEVE_PRICE}</button>`;
           return `<div class="offer2"><div class="oart" style="${portraitStyle(w)}"></div><b>${esc(CARDS[w].name)}</b>${btn}</div>`;
         })
         .join('')}</div>
-      ${p.sleeve ? '<button class="btn-gray small" data-sleeve="none">Voltar à capa padrão</button>' : ''}
       <p class="demo-note">Ouro e cristais são só do jogo: nada aqui é pago de verdade.</p>
-    </div>`;
+    </div>`,
+    );
   }
 
   private mastery(): string {
     const lv = level(this.p.xp);
-    const rewards = ['moeda', 'caixa', 'gema', 'moeda', 'livro', 'gema', 'moeda', 'caixa', 'gema', 'maestria-selo'];
-    return `<div class="track-head"><img src="demo-arena/maestria-selo.png" alt=""><div><h2>Maestria · nível ${lv}</h2><div class="xpbar wide"><i style="width:${(xpIn(this.p.xp) / 400) * 100}%"></i></div><small>${xpIn(this.p.xp)}/400 XP · vitória +100, derrota +25</small></div></div>
-      <div class="track">${rewards.map((r, i) => `<div class="node ${i + 1 <= lv ? 'got' : ''}"><span>${i + 1}</span><img src="${r === 'moeda' || r === 'gema' ? `marca/${r}.svg` : `demo-arena/${r}.png`}" alt=""></div>`).join('')}</div>`;
+    const rewards = ['moeda', 'caixa', 'gema', 'moeda', 'livro', 'gema', 'moeda', 'caixa', 'gema', 'selo'];
+    const premio = (r: string) => (r === 'moeda' || r === 'gema' ? `<img src="marca/${r}.svg" alt="">` : icone(r === 'caixa' ? 'pacotes' : r === 'livro' ? 'grimorio' : 'maestria'));
+    return this.paginaConta(
+      'mastery',
+      `Maestria · nível ${lv}`,
+      `<div class="track-head">${icone('maestria')}<div><h2>Maestria · nível ${lv}</h2><div class="xpbar wide"><i style="width:${(xpIn(this.p.xp) / 400) * 100}%"></i></div><small>${xpIn(this.p.xp)}/400 XP · vitória +100, derrota +25</small></div></div>
+      <div class="track">${rewards.map((r, i) => `<div class="node ${i + 1 <= lv ? 'got' : ''}"><span>${i + 1}</span>${premio(r)}</div>`).join('')}</div>`,
+    );
   }
 
   private achievements(): string {
     const p = this.p;
-    return `<div class="ach-cats"><button class="on">Todas</button><button>Partidas</button><button>Coleção</button></div>
-      <div class="ach-list">${ACHIEVEMENTS.map((a) => {
+    const cats: [Menus['achCat'], string][] = [['todas', 'Todas'], ['partidas', 'Partidas'], ['colecao', 'Coleção']];
+    return this.paginaConta(
+      'achievements',
+      'Cada conquista resgatada dá 100 cristais.',
+      `<div class="ach-cats">${cats.map(([k, n]) => `<button data-achcat="${k}" class="${this.achCat === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div class="ach-list">${ACHIEVEMENTS.filter((a) => this.achCat === 'todas' || a.cat === this.achCat).map((a) => {
         const v = Math.min(a.goal, a.value(p));
         const done = v >= a.goal;
         const claimed = p.claimed.includes(a.key);
         return `<div class="ach ${done ? 'done' : ''}"><b>${a.name}</b><small>${a.text}</small><div class="xpbar"><i style="width:${(v / a.goal) * 100}%"></i></div><em>${v}/${a.goal}</em>${done && !claimed ? `<button class="btn-orange small" data-claim="${a.key}">Resgatar</button>` : claimed ? '<em class="ok">Resgatado</em>' : ''}</div>`;
-      }).join('')}</div>`;
+      }).join('')}</div>`,
+    );
   }
 
-  /** Vídeos de "como jogar", separados por tema. `file` vazio = ainda não gravado. */
   private openHowTo(): void {
-    const VIDEOS = [
-      { t: 'Básico 1', d: 'Entendendo a carta: ATK, CA, PV, nível, traços, e como mudar a cor do dado', file: 'videos/basico-1-carta.mp4' },
-      { t: 'Básico 2', d: 'Sua primeira partida: ordens, golpes e como vencer', file: 'videos/basico-2-partida.mp4' },
-    ];
     const z = document.createElement('div');
     z.className = 'zoom on howto';
     z.innerHTML = `<div class="howbox"><button class="howclose" aria-label="Fechar">✕</button><h2>Conheça como jogar</h2><div class="howlist">${VIDEOS.map((v, i) => `<button class="howitem" data-v="${i}" ${v.file ? '' : 'disabled'}><b>${v.t}</b><small>${esc(v.d)}</small>${v.file ? '' : '<em>em breve</em>'}</button>`).join('')}</div><div class="howplayer"></div></div>`;
@@ -533,11 +627,67 @@ export class Menus {
     z.querySelectorAll<HTMLElement>('.howitem').forEach((b) =>
       b.addEventListener('click', () => {
         const v = VIDEOS[Number(b.dataset.v)];
-        z.querySelector<HTMLElement>('.howplayer')!.innerHTML = `<video src="${v.file}" controls autoplay playsinline></video>`;
+        z.querySelector<HTMLElement>('.howplayer')!.innerHTML = `<video src="${v.file}#t=${v.ini}" controls autoplay playsinline></video>`;
         duckMusic(0.025);
       }),
     );
     this.root.appendChild(z);
+  }
+
+  private bindJogar(): void {
+    const r = this.root;
+    const marcar = (attr: string, el: HTMLElement) => r.querySelectorAll(`[${attr}]`).forEach((x) => x.classList.toggle('on', x === el));
+    r.querySelectorAll<HTMLElement>('[data-jdeck]').forEach((b) =>
+      b.addEventListener('click', () => {
+        sfx.click();
+        this.p.deck = b.dataset.jdeck!;
+        this.save();
+        this.show();
+      }),
+    );
+    r.querySelectorAll<HTMLElement>('[data-jlv]').forEach((b) =>
+      b.addEventListener('click', () => {
+        sfx.click();
+        this.p.aiLevel = b.dataset.jlv as Profile['aiLevel'];
+        this.save();
+        marcar('data-jlv', b);
+        r.querySelector<HTMLElement>('.jg-llm')!.hidden = this.p.aiLevel !== 'llm' || !!configDoPerfil(this.p);
+      }),
+    );
+    r.querySelector<HTMLSelectElement>('.jg-opp')!.addEventListener('change', (ev) => {
+      this.p.oppDeck = (ev.target as HTMLSelectElement).value;
+      this.save();
+    });
+    r.querySelectorAll<HTMLElement>('[data-jfm]').forEach((b) =>
+      b.addEventListener('click', () => {
+        sfx.click();
+        this.formato = b.dataset.jfm as OnlineMode;
+        this.show();
+      }),
+    );
+    r.querySelector('[data-jai]')!.addEventListener('click', () => this.go({ kind: 'ai', deck: this.p.deck, oppDeck: this.deckDoBot(), level: this.p.aiLevel ?? 'normal' }));
+    r.querySelector('[data-jhost]')?.addEventListener('click', () => this.go({ kind: 'host', deck: this.p.deck, mode: this.formato }));
+    r.querySelector('.jg-decks .pdeck.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    const campo = r.querySelector<HTMLInputElement>('.jg-amigos .code')!;
+    const entrar = () => {
+      const code = campo.value.trim().toUpperCase();
+      if (code.length !== 5) campo.classList.add('bad');
+      else this.go({ kind: 'join', deck: this.p.deck, code });
+    };
+    r.querySelector('[data-jjoin]')!.addEventListener('click', entrar);
+    campo.addEventListener('input', () => campo.classList.remove('bad'));
+    campo.addEventListener('keydown', (ev) => ev.key === 'Enter' && entrar());
+  }
+
+  private bindTutorial(): void {
+    const videos = [...this.root.querySelectorAll('video')];
+    for (const v of videos) {
+      v.addEventListener('play', () => {
+        videos.forEach((o) => o !== v && o.pause());
+        duckMusic(0.025);
+      });
+      for (const fim of ['pause', 'ended']) v.addEventListener(fim, () => videos.every((o) => o.paused) && duckMusic(1));
+    }
   }
 
   private bindScreen(tab: string): void {
@@ -553,16 +703,26 @@ export class Menus {
           if (d.classList.contains('on') && d.classList.contains('play')) this.playNow?.();
           else this.openPlay('recent');
         }
-        else if (g === 'play:ai') this.openPlay('find', 'ai', true);
-        else if (g === 'play:friend') this.openPlay('find', 'friend', true);
-        else if (g === 'play:events') this.openPlay('events', 'ai', true);
+        else if (g === 'play:ai') this.show('play');
+        else if (g === 'play:friend') {
+          this.show('play');
+          this.q('.jg-amigos').scrollIntoView({ block: 'center' });
+        }
+        else if (g === 'home') this.show('home');
+        else if (g === 'campanha') this.go({ kind: 'campanha' });
         else if (g === 'book') this.openBook();
         else if (g === 'howto') this.openHowTo();
-        else if (g === 'collection') this.show('collection');
+        else if (g === 'collection') {
+          this.filtro = {};
+          this.show('collection');
+        }
+        else if (g.startsWith('tab:')) this.show(g.slice(4));
         else if (g.startsWith('deck:')) this.openDeck(g.slice(5));
         else if (g.startsWith('card:')) this.zoom(g.slice(5));
       }),
     );
+    if (tab === 'play') this.bindJogar();
+    if (tab === 'tutorial') this.bindTutorial();
     r.querySelectorAll<HTMLElement>('[data-sl]').forEach((b) =>
       b.addEventListener('click', (ev) => {
         ev.stopPropagation();
@@ -593,6 +753,7 @@ export class Menus {
     );
     r.querySelectorAll<HTMLElement>('[data-deckview]').forEach((b) => b.addEventListener('click', () => this.openDeck(b.dataset.deckview!)));
     r.querySelectorAll<HTMLElement>('[data-build]').forEach((b) => b.addEventListener('click', () => this.openBuilder()));
+    r.querySelector('[data-importar]')?.addEventListener('click', () => this.openImport());
     r.querySelectorAll<HTMLElement>('[data-deck]').forEach((b) =>
       b.addEventListener('click', () => {
         this.p.deck = b.dataset.deck!;
@@ -605,11 +766,35 @@ export class Menus {
       r.dataset.holdzoom = '1';
       bindHoldZoom(r, (id) => this.zoom(id));
     }
-    r.querySelectorAll<HTMLElement>('[data-filter]').forEach((b) =>
+    if (tab === 'collection') ligarCartas(r, this.filtro);
+    if (tab === 'rules') ligarRegras(r, (id) => this.zoom(id));
+    r.querySelectorAll<HTMLElement>('[data-ev]').forEach((b) => b.addEventListener('click', () => this.evento(b.dataset.ev!)));
+    r.querySelectorAll<HTMLElement>('[data-pag]').forEach((b) =>
       b.addEventListener('click', () => {
-        r.querySelectorAll('[data-filter]').forEach((x) => x.classList.toggle('on', x === b));
-        const f = b.dataset.filter;
-        r.querySelectorAll<HTMLElement>('.gcard').forEach((c) => (c.style.display = f === 'all' || (f === 'warlord' ? c.dataset.wl === '1' : c.dataset.type === f) ? '' : 'none'));
+        sfx.click();
+        this.irLore(b.dataset.pag!);
+      }),
+    );
+    if (tab === 'lore') {
+      ligarLore(r);
+      loadNear(r.querySelector('.screen'));
+    }
+    r.querySelectorAll<HTMLElement>('[data-lore]').forEach((b) =>
+      b.addEventListener('click', () => {
+        sfx.click();
+        const alvo = b.dataset.lore!;
+        // duas estantes são seções da própria página
+        if (alvo === 'faccoes' || alvo === 'casas') r.querySelector(alvo === 'faccoes' ? '.sec-facs' : '.sec-casas')!.scrollIntoView({ behavior: 'smooth', block: alvo === 'casas' ? 'start' : 'nearest' });
+        else {
+          this.filtro = filtroDaLore(alvo);
+          this.show('collection');
+        }
+      }),
+    );
+    r.querySelectorAll<HTMLElement>('[data-achcat]').forEach((b) =>
+      b.addEventListener('click', () => {
+        this.achCat = b.dataset.achcat as Menus['achCat'];
+        this.show();
       }),
     );
     r.querySelectorAll<HTMLElement>('[data-act]').forEach((b) =>
@@ -627,6 +812,15 @@ export class Menus {
     r.querySelectorAll<HTMLElement>('[data-pack]').forEach((b) => b.addEventListener('click', () => this.openPack(b.dataset.pack as Faction)));
     r.querySelectorAll<HTMLElement>('[data-buy]').forEach((b) => b.addEventListener('click', () => this.buy(b.dataset.buy!)));
     r.querySelectorAll<HTMLElement>('[data-sleeve]').forEach((b) => b.addEventListener('click', () => this.equipSleeve(b.dataset.sleeve!)));
+  }
+
+  /** Troca de página dentro da Lore (personagem, facção…); o Voltar do navegador refaz o caminho. */
+  private irLore(pagina: string): void {
+    // guarda a rolagem desta página para o Voltar cair no mesmo ponto
+    history.replaceState({ ...history.state, y: this.root.querySelector('.screen')?.scrollTop ?? 0 }, '');
+    history.pushState({ lore: true }, '', pagina ? `#/lore/${pagina}` : '#/lore');
+    this.show('lore', false);
+    this.root.querySelector('.screen')!.scrollTop = 0;
   }
 
   private moveSlide(d: number): void {
@@ -677,7 +871,7 @@ export class Menus {
         <img class="dvwl" src="${cardImage(d.warlord)}" data-zoom="${d.warlord}" alt="${esc(CARDS[d.warlord].name)}"><h2>${esc(d.name)}</h2><small>${total} cartas · Warlord: ${esc(CARDS[d.warlord].name)}</small>
         ${groups.map(([t, n]) => `<h4>${n} (${count(t)})</h4>${list(t).map(([id, k]) => `<button class="dvline" data-zoom="${id}"><em>${k}</em><span>${esc(CARDS[id].name)}</span><b>${CARDS[id].level}</b></button>`).join('')}`).join('')}
         <h4>Exército inicial</h4>${army}
-        <div class="dv-btns"><button class="dvb dvb-use ${d.key === this.p.deck ? 'on' : ''}" data-use="${d.key}"><span>✔</span>${d.key === this.p.deck ? 'Deck escolhido' : 'Usar este deck'}</button><button class="dvb dvb-edit" data-edit="1"><span>✎</span>${isCustomDeck(d.key) ? 'Editar' : 'Copiar e editar'}</button><button class="dvb dvb-close mclose"><span>✕</span>Fechar</button></div>
+        <div class="dv-btns"><button class="dvb dvb-use ${d.key === this.p.deck ? 'on' : ''}" data-use="${d.key}"><span>✔</span>${d.key === this.p.deck ? 'Deck escolhido' : 'Usar este deck'}</button><button class="dvb dvb-edit" data-edit="1"><span>✎</span>${isCustomDeck(d.key) ? 'Editar' : 'Copiar e editar'}</button><button class="dvb dvb-list" data-lista="1"><span><svg viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.5"/><path d="M3 10.5H2.8A.8.8 0 0 1 2 9.7V2.8a.8.8 0 0 1 .8-.8h6.9a.8.8 0 0 1 .8.8V3"/></svg></span>Copiar lista</button><button class="dvb dvb-close mclose"><span>✕</span>Fechar</button></div>
       </aside></div>`;
     m.classList.add('on');
     m.querySelector('.mclose')!.addEventListener('click', () => m.classList.remove('on'));
@@ -685,6 +879,10 @@ export class Menus {
       sfx.click();
       m.classList.remove('on');
       this.openBuilder(d);
+    });
+    m.querySelector<HTMLElement>('[data-lista]')!.addEventListener('click', () => {
+      sfx.click();
+      this.openLista(d);
     });
     m.querySelector<HTMLElement>('[data-use]')!.addEventListener('click', () => {
       this.p.deck = d.key;
@@ -698,6 +896,54 @@ export class Menus {
         openCardZoom(m, id);
       }),
     );
+  }
+
+  /** A lista do deck em texto, para copiar e mandar a alguém. */
+  private openLista(d: DeckDef): void {
+    const m = this.q('[data-k="modal"]');
+    m.innerHTML = `<div class="mbox lista"><h3>${esc(d.name)}</h3><textarea readonly aria-label="Lista do deck">${esc(escreverLista(d))}</textarea>
+      <div class="dv-btns"><button class="btn-orange" data-copiar>Copiar</button><button class="btn-gray mclose">Fechar</button></div></div>`;
+    m.classList.add('on');
+    m.querySelector('.mclose')!.addEventListener('click', () => m.classList.remove('on'));
+    const caixa = m.querySelector('textarea')!;
+    const botao = m.querySelector<HTMLElement>('[data-copiar]')!;
+    botao.addEventListener('click', () => {
+      caixa.select();
+      // sem a permissão do navegador, a cópia antiga ainda funciona com o texto selecionado
+      const antiga = () => (botao.textContent = document.execCommand('copy') ? 'Copiado ✓' : 'Selecione e copie');
+      if (navigator.clipboard) navigator.clipboard.writeText(caixa.value).then(() => (botao.textContent = 'Copiado ✓'), antiga);
+      else antiga();
+    });
+  }
+
+  /** Cola uma lista e abre o montador com ela, para conferir e salvar. */
+  private openImport(texto = ''): void {
+    const m = this.q('[data-k="modal"]');
+    m.innerHTML = `<div class="mbox lista"><h3>Importar lista</h3><p>Uma carta por linha, como “3 Dress” ou “3 Dress [030]”.</p>
+      <textarea aria-label="Lista para importar" placeholder="# Nome do deck&#10;Warlord: ...&#10;3 ...">${esc(texto)}</textarea>
+      <div class="avisos"></div>
+      <div class="dv-btns"><button class="btn-orange" data-ler>Importar</button><button class="btn-gray mclose">Fechar</button></div></div>`;
+    m.classList.add('on');
+    m.querySelector('.mclose')!.addEventListener('click', () => m.classList.remove('on'));
+    const avisos = m.querySelector<HTMLElement>('.avisos')!;
+    let conferido = '';
+    m.querySelector('[data-ler]')!.addEventListener('click', () => {
+      const bruto = m.querySelector('textarea')!.value;
+      const lida = lerLista(bruto);
+      if (!lida.cartas.length) {
+        avisos.innerHTML = '<p>Não reconheci nenhuma carta.</p>';
+        return;
+      }
+      // o que ficou de fora é mostrado uma vez; o segundo toque segue assim mesmo
+      if (lida.naoAchadas.length && conferido !== bruto) {
+        conferido = bruto;
+        avisos.innerHTML = `<p>Ficaram de fora (toque de novo em Importar para seguir sem elas):</p><ul>${lida.naoAchadas.slice(0, 8).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
+        return;
+      }
+      m.classList.remove('on');
+      const faccao = CARDS[lida.warlord]?.faction ?? 'chosen';
+      this.openBuilder({ key: '', name: lida.nome || 'Deck importado', subtitle: 'Importado', faction: faccao, warlord: lida.warlord, cards: lida.cartas, army: [], color: '#888' });
+    });
   }
 
   // ------------------------------------------------------------------ montar deck
@@ -741,7 +987,7 @@ export class Menus {
     let view: 'grid' | 'big' | 'list' = 'grid';
     // exército inicial escolhido à mão (toque na carta do exército para trocar); sem escolha, o jogo monta sozinho
     let armyPick: string[][] | null = base.army?.length ? base.army.map((r) => [...r]) : null;
-    const FAC_SHORT: Record<string, string> = { forges: 'Anões', nothrog: 'Nothrog', deverenian: 'Deveren', mercenary: 'Mercenários', freekingdoms: 'Reinos Livres', elves: 'Elfos', chosen: 'The Chosen' };
+    const FAC_SHORT: Record<string, string> = { forges: 'Forjas', nothrog: 'Ferrugem', deverenian: 'Aurivale', mercenary: 'Sucata', freekingdoms: 'Lumeira', elves: 'Crepúsculo', chosen: 'Voz' };
     // os outros Warlords entram só para ver (filtro Warlords); não podem ir para o deck
     const own = this.ownedSet(base.cards.map(([id]) => id));
     const buildPool = () => Object.values(CARDS)
@@ -1206,6 +1452,7 @@ export class Menus {
     d.innerHTML = `<div class="dhead"><h3>Mensagens</h3><button class="dx">✕</button></div>
       <button class="mailitem ${welcome ? 'new' : ''}" data-m="w"><b>Boas-vindas à mesa</b><small>Um presente para começar</small></button>
       <button class="mailitem" data-m="r"><b>Como jogar com o primo</b><small>Sala com código</small></button>`;
+    d.classList.remove('play');
     d.classList.add('on');
     d.querySelector('.dx')!.addEventListener('click', () => d.classList.remove('on'));
     d.querySelector('[data-m="w"]')!.addEventListener('click', () => {
@@ -1223,7 +1470,7 @@ export class Menus {
     d.querySelector('[data-m="r"]')!.addEventListener('click', () => {
       d.classList.remove('on');
       this.modal(
-        '<h3>Jogar com o primo</h3><p>1. Os dois celulares precisam de internet.<br>2. Um toca em <b>Jogar → Buscar partida → Criar sala</b> e lê o código de 5 letras.<br>3. O outro toca em <b>Entrar com código</b> e digita o código.<br>A partida começa sozinha quando os dois estão na sala.</p>',
+        '<h3>Jogar com o primo</h3><p>1. Os dois celulares precisam de internet.<br>2. Um abre <b>Jogar</b>, toca em <b>Criar sala</b> e lê o código de 5 letras e números.<br>3. O outro abre <b>Jogar</b>, digita o código e toca em <b>Entrar</b>.<br>A partida começa sozinha quando os dois estão na sala.</p>',
       );
     });
   }
@@ -1270,16 +1517,11 @@ export class Menus {
               .join('')}</div>`}
             ${
               mode === 'ai'
-                ? `<h4>Dificuldade</h4><div class="seg">${[
-                     ['facil', 'Fácil'],
-                     ['normal', 'Normal'],
-                      ['avancado', 'Avançado'],
-                     ['llm', 'IA LLM (internet)'],
-                   ]
+                ? `<h4>Dificuldade</h4><div class="seg">${NIVEIS_DE_BOT
                      .map(([k, n]) => `<button data-lv="${k}" class="${level === k ? 'on' : ''}">${n}</button>`)
-                     .join('')}</div>
+                     .join('')}</div>${level === 'llm' && !configDoPerfil(p) ? `<small class="hint">${AVISO_SEM_CHAVE}</small>` : ''}
                    <h4>Deck do computador: <b>${opp === 'random' ? 'Aleatório (o melhor para o nível)' : esc(deckByKey(opp).name)}</b></h4>
-                   <div class="pdecks opps"><button class="pdeck ${opp === 'random' ? 'on' : ''}" data-opp="random"><div class="dart" style="display:flex;align-items:center;justify-content:center;font-size:34px">🎲</div><b>Aleatório</b></button>${DECKS.map((x) => `<button class="pdeck ${x.key === opp ? 'on' : ''}" data-opp="${x.key}"><div class="dart" style="${portraitStyle(x.warlord)}"></div><b>${esc(x.name)}</b></button>`).join('')}</div>`
+                   <div class="pdecks opps"><button class="pdeck ${opp === 'random' ? 'on' : ''}" data-opp="random"><div class="dart sorteio">${icone('dado')}</div><b>Aleatório</b></button>${DECKS.map((x) => `<button class="pdeck ${x.key === opp ? 'on' : ''}" data-opp="${x.key}"><div class="dart" style="${portraitStyle(x.warlord)}"></div><b>${esc(x.name)}</b></button>`).join('')}</div>`
                 : `<h4>Formato</h4><div class="seg">${(
                     [
                       ['x2', 'X2'],
@@ -1310,7 +1552,7 @@ export class Menus {
       d.querySelector('.dx')!.addEventListener('click', () => {
         d.classList.remove('on', 'play');
         const big = this.root.querySelector<HTMLElement>('.playbtn');
-        if (big) big.innerHTML = `Jogar<small>${esc(deckByKey(this.p.deck).name)}</small>`;
+        if (big) big.innerHTML = rotuloJogar(deckByKey(this.p.deck).name);
       });
       d.querySelectorAll<HTMLElement>('[data-ptab]').forEach((b) =>
         b.addEventListener('click', () => {
@@ -1356,16 +1598,7 @@ export class Menus {
       );
       d.querySelectorAll<HTMLElement>('[data-ev]').forEach((b) =>
         b.addEventListener('click', () => {
-          const ev = b.dataset.ev;
-          if (ev === 'ranked') this.go({ kind: 'ranked', deck: this.p.deck });
-          else if (ev === 'train') this.go({ kind: 'ai', deck: this.p.deck, oppDeck: this.p.deck === 'anoes' ? 'nothrog' : 'anoes', level: 'facil', training: true });
-          else if (ev === 'rank') this.openRanking();
-          else if (ev === 'mirror') this.go({ kind: 'ai', deck: this.p.deck, oppDeck: this.p.deck, level: 'normal' });
-          else {
-            tab = 'find';
-            mode = 'ai';
-            render();
-          }
+          this.evento(b.dataset.ev!);
         }),
       );
       d.querySelectorAll<HTMLElement>('[data-fm]').forEach((b) =>
@@ -1384,20 +1617,26 @@ export class Menus {
         this.go({ kind: 'join', deck: this.p.deck, code });
       });
       const big = this.root.querySelector<HTMLElement>('.playbtn');
-      if (big && tab === 'find' && mode === 'ai') {
-        big.innerHTML = 'Jogar<small>Contra o computador</small>';
-        this.playNow = () => this.go({ kind: 'ai', deck: this.p.deck, oppDeck: opp, level });
-      } else if (big) {
-        big.innerHTML = `Jogar<small>${esc(deckByKey(this.p.deck).name)}</small>`;
+      if (big) {
+        big.innerHTML = rotuloJogar(tab === 'find' && mode === 'ai' ? 'Contra o computador' : deckByKey(this.p.deck).name);
         this.playNow = () => this.go({ kind: 'ai', deck: this.p.deck, oppDeck: opp, level });
       }
     };
     render();
   }
 
+  /** Modos dos "Sempre abertos": valem na página de Eventos e no painel Jogar. */
+  private evento(ev: string): void {
+    const deck = this.p.deck;
+    if (ev === 'ranked') this.go({ kind: 'ranked', deck });
+    else if (ev === 'train') this.go({ kind: 'ai', deck, oppDeck: deck === 'anoes' ? 'nothrog' : 'anoes', level: 'facil', training: true });
+    else if (ev === 'rank') this.openRanking();
+    else if (ev === 'mirror') this.go({ kind: 'ai', deck, oppDeck: deck, level: 'normal' });
+  }
+
   private go(m: StartMode): void {
     sfx.click();
-    this.p.recent = [m.deck, ...this.p.recent.filter((k) => k !== m.deck)].slice(0, 3);
+    if ('deck' in m) this.p.recent = [m.deck, ...this.p.recent.filter((k) => k !== m.deck)].slice(0, 3);
     this.save();
     this.onStart?.(m);
   }
@@ -1444,7 +1683,7 @@ export class Menus {
 
 const RULES_HTML = `
 <h2>Como jogar Warlord</h2>
-<p class="src">Resumo do guia rápido e das regras completas oficiais (Kingswood Games), guardados em <i>regras/</i>.</p>
+<p class="src">Resumo do guia rápido e das regras completas oficiais (Kingswood Games).</p>
 <h3>Objetivo</h3>
 <p>Matar o <b>Warlord</b> inimigo. Se o seu Warlord morrer, você perde.</p>
 <h3>Os três tipos de carta</h3>
@@ -1457,7 +1696,7 @@ const RULES_HTML = `
 <p>Cada jogador tem fileiras: a 1ª fica de frente para o inimigo. Uma fileira <b>não pode ter mais personagens que a da frente</b>. Se ficar ilegal (alguém morreu), os de trás caem para a frente: quem estava pronto fica gasto e quem estava gasto fica atordoado.</p>
 <p>Começo: 3 personagens de nível 1 na 1ª fileira, 2 de nível 2 na 2ª e o Warlord na 3ª. Cada um compra 5 cartas.</p>
 <h3>Estados</h3>
-<p><b>Pronto</b> (em pé) pode agir. <b>Gasto</b> (inclinado) já agiu. <b>Atordoado</b> (inclinado para o outro lado) precisa de um turno para ficar gasto e outro para ficar pronto.</p>
+<p><b>Pronto</b> (em pé) pode agir. <b>Gasto</b> (inclinado) já agiu. <b>Atordoado</b> (de cabeça para baixo) precisa de um turno para ficar gasto e outro para ficar pronto.</p>
 <h3>O turno</h3>
 <ol>
 <li><b>Preparar:</b> gastos ficam prontos; atordoados ficam gastos.</li>
@@ -1474,7 +1713,7 @@ const RULES_HTML = `
 <li><b>Nível de Desafio (ND):</b> número impresso que diz o quanto a masmorra é difícil de derrotar. Algumas masmorras têm <b>Cargas</b> e o ND muda com elas.</li>
 <li><b>Derrotar (Ordem do Warlord):</b> todo Warlord pode <b>gastar personagens prontos do seu exército com níveis somados iguais ou maiores que o ND</b>. A masmorra é derrotada e <b>banida</b> (sai do jogo, não vai para o descarte). Toque no seu Warlord e escolha <i>derrotar</i>. Algumas dão um prêmio a quem derrotou.</li>
 <li><b>Sair do jogo sem ser derrotada:</b> algumas se removem sozinhas (por exemplo, quando acabam as Cargas).</li>
-<li><b>Amanhecer e Anoitecer:</b> as ilhas (<i>Isle of…</i>) têm dois efeitos. O <b>Amanhecer</b> vale se for o <b>primeiro turno</b> do jogo; o <b>Anoitecer</b> vale nos outros turnos. <b>The Bastion of Bascaron</b> faz todos os turnos contarem como o primeiro.</li>
+<li><b>Amanhecer e Anoitecer:</b> algumas ilhas (<i>Isle of…</i>) têm dois efeitos. O <b>Amanhecer</b> vale se for o <b>primeiro turno</b> do jogo; o <b>Anoitecer</b> vale nos outros turnos. <b>The Bastion of Bascaron</b> faz todos os turnos contarem como o primeiro.</li>
 <li><b>Na tela:</b> a masmorra em jogo aparece pequena à esquerda da mesa, com o ND e as Cargas. Toque nela para ver a carta grande.</li>
 </ul>
 <table>
@@ -1499,17 +1738,5 @@ ${Object.values(CARDS)
 <li>Segure qualquer carta para ver grande. Os itens ficam atrás de quem os usa; toque neles para ler.</li>
 <li>O botão laranja passa a vez. A engrenagem tem som, regras e desistir.</li>
 </ul>
-<h3>Regras avançadas (novidades da V2 e de 2026)</h3>
-<p class="src">Vêm das regras completas oficiais (versão 2.0.9) e das atualizações de 2025. Leia depois de aprender o básico. Algumas o jogo já aplica sozinho; outras só valem quando uma carta as usa.</p>
-<ul>
-<li><b>Tipos de personagem.</b> Alguns personagens têm um "tipo" na linha de título: <b>Warlord</b>, <b>Overlord</b>, <b>Dragon Lord</b>, <b>Daemonlord</b> ou <b>Medusan Lord</b>. São personagens normais, mas muitas cartas citam esses tipos. Antes eram "traços". Um personagem só pode ter dois tipos no máximo, e um deles precisa ser Warlord. Se alguém fosse Overlord e Dragon Lord ao mesmo tempo, vale só Dragon Lord. Medusan Lord vence os dois.</li>
-<li><b>Medusan Lord é difícil de mexer.</b> Cartas do inimigo não podem atordoar, matar, mover ou banir um Medusan Lord. Os itens e ações marcados "Medusan" que ele usa também não podem ser destruídos, movidos nem cancelados pelo inimigo.</li>
-<li><b>Nomes novos dos elementos.</b> Ação de <b>Água</b> agora é <b>Gelo</b> (Frost), <b>Terra</b> virou <b>Física</b> (Physical) e <b>Ar</b> virou <b>Raio</b> (Lightning). Se uma carta antiga fala "Água", leia "Gelo".</li>
-<li><b>Tipo da ação e tipo do dano.</b> Uma ação pode ter um traço de elemento (Fogo, Gelo...). Isso é diferente do tipo de dano do golpe. Exemplo: um personagem de dano Físico que ataca faz uma ação de dano Físico, mas não uma ação Física. Já com uma Flame Blade, todas as ações dele que fazem golpe viram ações de Fogo.</li>
-<li><b>Magia.</b> Toda carta de ação de Clérigo ou de Mago é uma <b>magia</b>. "Lançar" uma magia é realizar uma ação que é magia.</li>
-<li><b>Antes do primeiro turno.</b> Cartas com efeito fixo para o começo do jogo valem antes do turno 1 (ninguém faz ações). Se os dois jogadores têm esse tipo de efeito, cada um rola um d20 (esse dado não pode ser alterado) e o maior resolve o seu primeiro; depois os dois se alternam.</li>
-<li><b>Carta anexada ao inimigo.</b> Quem controla uma carta anexada ou equipada continua sendo o dono dela, mesmo que ela esteja num personagem do adversário (a não ser que a carta diga outra coisa).</li>
-<li><b>"Enquanto uma ou mais cartas..."</b> Quando uma carta dá bônus "enquanto houver uma ou mais cópias dela", o bônus vale uma vez só, mesmo com três cópias.</li>
-<li><b>Ler a ação inteira.</b> Os efeitos de uma ação acontecem na ordem em que estão escritos, e você precisa cumprir tudo o que for possível: não dá para parar no meio.</li>
-<li><b>Formato Aliança.</b> Cada jogador comanda um exército de dois Warlords e baralho de 70 cartas. Todos os seus personagens passam a ter a facção dos seus Warlords iniciais durante o jogo todo (sem penalidade de lealdade), mas o baralho só pode ter personagens da facção de um dos Warlords.</li>
-</ul>`;
+<h3>Quer mais?</h3>
+<p>As regras completas, com busca por palavra-chave, número ou nome de carta, estão na aba <b>Regras</b>.</p>`;
